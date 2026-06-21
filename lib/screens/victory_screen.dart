@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../state/game_state.dart';
+import '../theme.dart';
+
+class VictoryScreen extends StatelessWidget {
+  const VictoryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final game = context.watch<GameState>();
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -0.3),
+            radius: 1.2,
+            colors: [Color(0xFF3A3320), Color(0xFF15131C), Color(0xFF0C0A12)],
+            stops: [0.0, 0.55, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('🗝️', style: TextStyle(fontSize: 80)),
+                  const SizedBox(height: 16),
+                  ShaderMask(
+                    shaderCallback: (r) => const LinearGradient(
+                      colors: [LockdTheme.goldBright, LockdTheme.gold],
+                    ).createShader(r),
+                    child: const Text('脱出成功',
+                        style: TextStyle(
+                            fontSize: 40,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 4,
+                            color: Colors.white)),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('YOU ESCAPED',
+                      style: TextStyle(
+                          color: LockdTheme.textDim,
+                          letterSpacing: 4,
+                          fontSize: 12)),
+                  const SizedBox(height: 28),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 28, vertical: 20),
+                    decoration: BoxDecoration(
+                      color: LockdTheme.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: Column(
+                      children: [
+                        _Stat(label: '集めたカード', value: '${game.discovered.length} 枚'),
+                        const SizedBox(height: 10),
+                        _Stat(label: '操作回数', value: '${game.moves} 手'),
+                        const SizedBox(height: 10),
+                        const _Stat(label: '突破した部屋', value: '3 / 3'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  const Text(
+                    '冷たい夜風が頬を撫でた。\nあなたは LOCKD された部屋から、自由になった。',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: LockdTheme.textDim, height: 1.6),
+                  ),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: 240,
+                    height: 52,
+                    child: FilledButton(
+                      onPressed: () async {
+                        await context.read<GameState>().reset();
+                        if (context.mounted) {
+                          Navigator.of(context)
+                              .popUntil((route) => route.isFirst);
+                        }
+                      },
+                      child: const Text('もう一度挑戦する',
+                          style: TextStyle(fontSize: 16)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).popUntil((route) => route.isFirst),
+                    child: const Text('タイトルへ',
+                        style: TextStyle(color: LockdTheme.textDim)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final String label;
+  final String value;
+  const _Stat({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(color: LockdTheme.textDim)),
+        const SizedBox(width: 24),
+        Text(value,
+            style: const TextStyle(
+                color: LockdTheme.goldBright,
+                fontWeight: FontWeight.bold,
+                fontSize: 16)),
+      ],
+    );
+  }
+}

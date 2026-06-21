@@ -1,0 +1,247 @@
+// LOCKD: THE ROOM — content catalog（カード・レシピ・部屋データ）。
+// データ駆動なので、ここに追記するだけで部屋やレシピを拡張できる。
+
+import '../models.dart';
+
+/// 全カード図鑑。id をキーに参照する。
+const List<GameCard> kCards = [
+  // ---- Room 1: 鉄錆の独房 ----
+  GameCard(id: 'wire', name: '針金', emoji: '🧷', tags: ['metal', 'thin'],
+      desc: 'ベッドの下に落ちていた、錆びた針金。細いが丈夫だ。'),
+  GameCard(id: 'stick', name: '木の棒', emoji: '🪵', tags: ['wood', 'haft'],
+      desc: '部屋の隅に立てかけられていた短い木の棒。'),
+  GameCard(id: 'rag', name: 'ぼろ布', emoji: '🧵', tags: ['cloth'],
+      desc: 'フックに掛かっていた、油染みのある布きれ。'),
+  GameCard(id: 'flint', name: '火打石', emoji: '🪨', tags: ['stone', 'spark'],
+      desc: '床の割れ目で見つけた、叩けば火花を散らせそうな石。'),
+  GameCard(id: 'lockpick', name: '開錠ピック', emoji: '🛠️', crafted: true,
+      tags: ['tool', 'metal'],
+      desc: '針金を木の棒の先に巻きつけた即席のピッキング道具。'),
+  GameCard(id: 'oil', name: 'ランプ油', emoji: '🛢️', tags: ['oil', 'fuel'],
+      desc: '戸棚の奥にあった、半分残ったランプ油の瓶。'),
+  GameCard(id: 'oilyrag', name: '油染み布', emoji: '🧴', crafted: true,
+      tags: ['cloth', 'fuel'],
+      desc: 'ぼろ布にランプ油をたっぷり染み込ませた。よく燃えそうだ。'),
+  GameCard(id: 'torch_unlit', name: '松明（未点火）', emoji: '🕯️', crafted: true,
+      tags: ['haft', 'fuel'],
+      desc: '油染み布を棒に巻きつけた。火種があれば燃えるはずだ。'),
+  GameCard(id: 'torch', name: '燃える松明', emoji: '🔥', crafted: true,
+      tags: ['fire', 'light'],
+      desc: '赤々と燃える松明。暗がりを照らせる。'),
+  GameCard(id: 'key1', name: '独房の鍵', emoji: '🔑', tags: ['key'],
+      desc: '通気口の奥に隠されていた、重い鉄の鍵。'),
+
+  // ---- Room 2: 灯火の書斎 ----
+  GameCard(id: 'string', name: '長い紐', emoji: '🧶', tags: ['cord'],
+      desc: '本のあいだに挟まれていた、丈夫で長い紐。'),
+  GameCard(id: 'magnet', name: '馬蹄磁石', emoji: '🧲', tags: ['metal', 'magnet'],
+      desc: '机の引き出しにあった馬蹄形の磁石。よく鉄を引きつける。'),
+  GameCard(id: 'magnetline', name: '磁石の釣り具', emoji: '🎣', crafted: true,
+      tags: ['tool', 'magnet', 'cord'],
+      desc: '紐の先に磁石を結んだ。狭い隙間の金属を釣り上げられる。'),
+  GameCard(id: 'safekey', name: '金庫の小鍵', emoji: '🗝️', tags: ['key'],
+      desc: '排水溝の奥から釣り上げた、小さな真鍮の鍵。'),
+  GameCard(id: 'bluebook', name: '青い本', emoji: '📘', tags: ['clue'],
+      desc: '余白に走り書き ── 「左上と右下： 7と9」。'),
+  GameCard(id: 'redbook', name: '赤い本', emoji: '📕', tags: ['clue'],
+      desc: '余白に走り書き ── 「右上と左下： 2と4」。'),
+  GameCard(id: 'code', name: 'ダイヤルの番号', emoji: '🔢', crafted: true,
+      tags: ['clue', 'code'],
+      desc: '二冊の数字を盤面に並べると 7・2・4・9。これがダイヤルの番号だ。'),
+  GameCard(id: 'key2', name: '書斎の鍵', emoji: '🔑', tags: ['key'],
+      desc: '金庫の中で眠っていた、次の間へ続く鍵。'),
+
+  // ---- Room 3: 時計塔の最上階 ----
+  GameCard(id: 'gear', name: '真鍮の歯車', emoji: '⚙️', tags: ['metal', 'gear'],
+      desc: '床に転がっていた、欠けのない真鍮の歯車。'),
+  GameCard(id: 'handle', name: '金属の取っ手', emoji: '🔧', tags: ['metal', 'haft'],
+      desc: '壊れた窓枠から外した、L字の金属の取っ手。'),
+  GameCard(id: 'crank', name: 'クランク', emoji: '🛞', crafted: true,
+      tags: ['tool', 'gear'],
+      desc: '歯車に取っ手を差し込んだ。これで重い機構を回せる。'),
+  GameCard(id: 'rope', name: '古いロープ', emoji: '🪢', tags: ['cord', 'strong'],
+      desc: '壁際にとぐろを巻いていた、太く長いロープ。'),
+  GameCard(id: 'hook', name: '鉄の鉤', emoji: '🪝', tags: ['metal', 'hook'],
+      desc: '壁の装飾から外した、頑丈な鉄の鉤。'),
+  GameCard(id: 'grapnel', name: '鉤縄', emoji: '🧗', crafted: true,
+      tags: ['tool', 'cord', 'hook'],
+      desc: 'ロープの先に鉄の鉤を結んだ。高所から降りられる脱出具だ。'),
+  GameCard(id: 'oilcan', name: '油差し', emoji: '🛢️', tags: ['oil'],
+      desc: '棚の隅で見つけた、まだ中身の残る機械油の油差し。'),
+];
+
+/// 全レシピ（A+B=C、順不同）。
+const List<Recipe> kRecipes = [
+  // Room 1
+  Recipe(inputA: 'wire', inputB: 'stick', output: 'lockpick',
+      flavor: '針金を棒の先にきつく巻きつけた。'),
+  Recipe(inputA: 'rag', inputB: 'oil', output: 'oilyrag',
+      flavor: '布に油がじゅうぶん染み込んだ。'),
+  Recipe(inputA: 'oilyrag', inputB: 'stick', output: 'torch_unlit',
+      flavor: '油染み布を棒に巻いて松明の形になった。'),
+  Recipe(inputA: 'torch_unlit', inputB: 'flint', output: 'torch',
+      flavor: '火打石の火花が油に燃え移った ── 松明に火が灯る。'),
+  // Room 2
+  Recipe(inputA: 'string', inputB: 'magnet', output: 'magnetline',
+      flavor: '紐の先に磁石をしっかり結んだ。'),
+  Recipe(inputA: 'bluebook', inputB: 'redbook', output: 'code',
+      flavor: '二冊の数字が、ひとつの番号として浮かび上がった。'),
+  // Room 3
+  Recipe(inputA: 'gear', inputB: 'handle', output: 'crank',
+      flavor: '歯車と取っ手が噛み合い、クランクになった。'),
+  Recipe(inputA: 'rope', inputB: 'hook', output: 'grapnel',
+      flavor: 'ロープの先で鉤がしっかり結ばれた。'),
+];
+
+/// 全部屋。順番に攻略していく。
+const List<GameRoom> kRooms = [
+  // ===== Room 1 =====
+  GameRoom(
+    id: 'cell',
+    name: '鉄錆の独房',
+    subtitle: 'THE RUSTED CELL',
+    intro:
+        '目を覚ますと、冷たい石壁の独房だった。ここに来た記憶はない。\n'
+        '──とにかく、出口を探そう。あたりを調べ、使えそうな物を組み合わせるんだ。',
+    hints: [
+      'まずは部屋の四隅をくまなく調べよう。ベッド・隅・フック・床の割れ目に何かある。',
+      '「針金」と「木の棒」を合成すると、戸棚を開ける道具になる。',
+      '松明は段階的に作る：ぼろ布＋ランプ油 → ＋木の棒 → ＋火打石。火打石で火を点ける。',
+      '燃える松明で暗い通気口を照らせば、独房の鍵が見つかる。それで鉄の扉を開けよう。',
+    ],
+    hotspots: [
+      Hotspot(id: 'bed', label: 'ベッド', emoji: '🛏️', dx: 0.22, dy: 0.62,
+          gainCardId: 'wire',
+          resolveText: 'ベッドの下を探ると、錆びた針金が落ちていた。'),
+      Hotspot(id: 'corner', label: '部屋の隅', emoji: '🪵', dx: 0.82, dy: 0.70,
+          gainCardId: 'stick',
+          resolveText: '隅に短い木の棒が立てかけられていた。'),
+      Hotspot(id: 'hook', label: '壁のフック', emoji: '🪝', dx: 0.52, dy: 0.26,
+          gainCardId: 'rag',
+          resolveText: 'フックに油染みのぼろ布が掛かっていた。'),
+      Hotspot(id: 'crack', label: '床の割れ目', emoji: '🪨', dx: 0.38, dy: 0.82,
+          gainCardId: 'flint',
+          resolveText: '床の割れ目に火打石が挟まっていた。'),
+      Hotspot(id: 'cabinet', label: '鍵のかかった戸棚', emoji: '🗄️', dx: 0.15, dy: 0.34,
+          requiredCardId: 'lockpick', gainCardId: 'oil',
+          resolveText: 'ピックで錠が外れた。中にランプ油の瓶があった。',
+          lockedText: '戸棚には小さな錠がかかっている。針のような道具がいる。'),
+      Hotspot(id: 'vent', label: '暗い通気口', emoji: '🕳️', dx: 0.86, dy: 0.30,
+          requiredCardId: 'torch', gainCardId: 'key1',
+          resolveText: '松明で照らすと、奥に重い鉄の鍵が隠されていた。',
+          lockedText: '通気口の奥は真っ暗だ。明かりがなければ何も見えない。'),
+      Hotspot(id: 'door1', label: '鉄の扉', emoji: '🚪', dx: 0.50, dy: 0.50,
+          requiredCardId: 'key1', isExit: true,
+          resolveText: '鍵が回り、重い鉄の扉が軋みながら開いた──。',
+          lockedText: '頑丈な鉄の扉。鍵穴がある。'),
+    ],
+  ),
+
+  // ===== Room 2 =====
+  GameRoom(
+    id: 'study',
+    name: '灯火の書斎',
+    subtitle: 'THE CANDLELIT STUDY',
+    intro:
+        '扉の先は、埃をかぶった書斎だった。本棚、古い机、そして壁には固く閉ざされた金庫。\n'
+        '金庫の中に、次へ進む鍵があるはずだ。',
+    hints: [
+      '机・引き出し・本棚を調べよう。青い本と赤い本の数字が鍵になる。',
+      '「長い紐」と「馬蹄磁石」を合成すれば、排水溝の金属を釣り上げられる。',
+      '排水溝から金庫の小鍵が手に入る。まず金庫の鍵穴を開けるとダイヤルが現れる。',
+      '青い本＋赤い本を合成すると、ダイヤルの番号が分かる。それで金庫が開く。',
+    ],
+    hotspots: [
+      Hotspot(id: 'desk', label: '古い机', emoji: '🪑', dx: 0.24, dy: 0.66,
+          gainCardId: 'string',
+          resolveText: '机の上の本のあいだに、長い紐が挟まっていた。'),
+      Hotspot(id: 'drawer', label: '机の引き出し', emoji: '🗄️', dx: 0.30, dy: 0.82,
+          gainCardId: 'magnet',
+          resolveText: '引き出しの奥に馬蹄形の磁石があった。'),
+      Hotspot(id: 'bluebook', label: '青い本', emoji: '📘', dx: 0.70, dy: 0.28,
+          gainCardId: 'bluebook',
+          resolveText: '青い本の余白に数字の走り書きがある。'),
+      Hotspot(id: 'redbook', label: '赤い本', emoji: '📕', dx: 0.84, dy: 0.40,
+          gainCardId: 'redbook',
+          resolveText: '赤い本の余白にも数字の走り書きがある。'),
+      Hotspot(id: 'grate', label: '床の排水溝', emoji: '🕳️', dx: 0.50, dy: 0.86,
+          requiredCardId: 'magnetline', gainCardId: 'safekey',
+          resolveText: '釣り具を垂らすと、小さな鍵が磁石に吸いついて上がってきた。',
+          lockedText: '排水溝の奥で金属が光っている。手は届かない。'),
+      Hotspot(id: 'safe', label: '壁の金庫', emoji: '🔒', dx: 0.20, dy: 0.32,
+          requiredCardId: 'safekey', revealIds: ['safedial'],
+          resolveText: '小鍵で外蓋が外れ、奥にダイヤル錠が現れた。',
+          lockedText: '重厚な金庫。まず鍵穴を開ける必要がありそうだ。'),
+      Hotspot(id: 'safedial', label: '金庫のダイヤル', emoji: '🔢', dx: 0.20, dy: 0.50,
+          hiddenInitially: true,
+          requiredCardId: 'code', gainCardId: 'key2',
+          resolveText: '番号を合わせると、かちりと金庫が開いた。中に鍵があった。',
+          lockedText: '四桁のダイヤル錠。正しい番号が要る。'),
+      Hotspot(id: 'door2', label: '書斎の扉', emoji: '🚪', dx: 0.52, dy: 0.50,
+          requiredCardId: 'key2', isExit: true,
+          resolveText: '鍵が回り、扉の向こうに螺旋階段が見えた──。',
+          lockedText: '次の間へ続く扉。鍵がかかっている。'),
+    ],
+  ),
+
+  // ===== Room 3 =====
+  GameRoom(
+    id: 'tower',
+    name: '時計塔の最上階',
+    subtitle: 'THE CLOCK TOWER',
+    intro:
+        '螺旋階段を上りきると、巨大な歯車が眠る時計塔の最上階に出た。\n'
+        '高い窓の外は夜の街。ここから地上へ降りれば──脱出だ。',
+    hints: [
+      '床・壊れた窓・ロープ・壁の装飾・棚を調べて部品を集めよう。',
+      '「真鍮の歯車」＋「金属の取っ手」でクランクを作れる。',
+      '止まった大時計は錆びついている。まず油差しで機構に油を差そう。',
+      'クランクで機構を回すと高窓が開く。ロープ＋鉄の鉤で作った鉤縄で降りれば脱出だ。',
+    ],
+    hotspots: [
+      Hotspot(id: 'floor3', label: '床', emoji: '⚙️', dx: 0.30, dy: 0.80,
+          gainCardId: 'gear',
+          resolveText: '床に真鍮の歯車が転がっていた。'),
+      Hotspot(id: 'window_broken', label: '壊れた窓枠', emoji: '🪟', dx: 0.80, dy: 0.30,
+          gainCardId: 'handle',
+          resolveText: '壊れた窓枠から金属の取っ手を外した。'),
+      Hotspot(id: 'coil', label: '巻かれたロープ', emoji: '🪢', dx: 0.18, dy: 0.62,
+          gainCardId: 'rope',
+          resolveText: '壁際に太いロープがとぐろを巻いていた。'),
+      Hotspot(id: 'decor', label: '壁の装飾', emoji: '✨', dx: 0.62, dy: 0.22,
+          gainCardId: 'hook',
+          resolveText: '壁の装飾から頑丈な鉄の鉤を外した。'),
+      Hotspot(id: 'shelf3', label: '古い棚', emoji: '🗄️', dx: 0.85, dy: 0.66,
+          gainCardId: 'oilcan',
+          resolveText: '棚の隅に、中身の残った油差しがあった。'),
+      Hotspot(id: 'clock', label: '止まった大時計', emoji: '🕰️', dx: 0.48, dy: 0.40,
+          requiredCardId: 'oilcan', revealIds: ['crankslot'],
+          resolveText: '錆びた機構に油を差すと、歯車がわずかに動くようになった。',
+          lockedText: '巨大な時計の機構は錆びついて固まっている。'),
+      Hotspot(id: 'crankslot', label: '機構の差込口', emoji: '🛞', dx: 0.48, dy: 0.56,
+          hiddenInitially: true,
+          requiredCardId: 'crank', revealIds: ['hatch'],
+          resolveText: 'クランクを差して回すと、歯車が連動し──頭上の高窓が開いた！',
+          lockedText: '機構に四角い差込口がある。回す道具が要る。'),
+      Hotspot(id: 'hatch', label: '開いた高窓', emoji: '🪟', dx: 0.50, dy: 0.16,
+          hiddenInitially: true,
+          requiredCardId: 'grapnel', isExit: true,
+          resolveText: '鉤縄を高窓に掛け、夜風の中をロープづたいに降りていく──。',
+          lockedText: '高窓は開いたが、地上ははるか下だ。降りる手段が要る。'),
+    ],
+  ),
+];
+
+GameCard cardById(String id) =>
+    kCards.firstWhere((c) => c.id == id, orElse: () => _unknown);
+
+const GameCard _unknown =
+    GameCard(id: '?', name: '???', emoji: '❓', desc: '');
+
+/// A+B から合成結果のカードidを返す。成立しなければ null。
+Recipe? findRecipe(String a, String b) {
+  for (final r in kRecipes) {
+    if (r.matches(a, b)) return r;
+  }
+  return null;
+}

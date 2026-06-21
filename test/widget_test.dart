@@ -1,0 +1,163 @@
+// LOCKD: THE ROOM — ロジック / コンテンツ整合性テスト。
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:lockd/data/catalog.dart';
+import 'package:lockd/state/game_state.dart';
+
+void main() {
+  group('カタログ整合性', () {
+    test('カードidは一意', () {
+      final ids = kCards.map((c) => c.id).toList();
+      expect(ids.toSet().length, ids.length);
+    });
+
+    test('レシピの入力・出力は実在するカード', () {
+      final ids = kCards.map((c) => c.id).toSet();
+      for (final r in kRecipes) {
+        expect(ids.contains(r.inputA), isTrue, reason: '${r.inputA} 未定義');
+        expect(ids.contains(r.inputB), isTrue, reason: '${r.inputB} 未定義');
+        expect(ids.contains(r.output), isTrue, reason: '${r.output} 未定義');
+      }
+    });
+
+    test('合成結果カードには crafted フラグ', () {
+      for (final r in kRecipes) {
+        expect(cardById(r.output).crafted, isTrue,
+            reason: '${r.output} は crafted であるべき');
+      }
+    });
+
+    test('ホットスポットの参照カードは実在し、reveal先も存在する', () {
+      final ids = kCards.map((c) => c.id).toSet();
+      for (final room in kRooms) {
+        final hotIds = room.hotspots.map((h) => h.id).toSet();
+        for (final h in room.hotspots) {
+          if (h.requiredCardId != null) {
+            expect(ids.contains(h.requiredCardId), isTrue);
+          }
+          if (h.gainCardId != null) {
+            expect(ids.contains(h.gainCardId), isTrue);
+          }
+          for (final rid in h.revealIds) {
+            expect(hotIds.contains(rid), isTrue,
+                reason: '$rid は ${room.id} に存在しない');
+          }
+        }
+      }
+    });
+
+    test('各部屋にちょうど1つの出口がある', () {
+      for (final room in kRooms) {
+        final exits = room.hotspots.where((h) => h.isExit).length;
+        expect(exits, 1, reason: '${room.id} の出口数');
+      }
+    });
+  });
+
+  group('合成ロジック', () {
+    test('順不同でレシピが成立する', () {
+      expect(findRecipe('wire', 'stick')?.output, 'lockpick');
+      expect(findRecipe('stick', 'wire')?.output, 'lockpick');
+    });
+
+    test('存在しない組み合わせは null', () {
+      expect(findRecipe('wire', 'flint'), isNull);
+    });
+  });
+
+  group('GameState 進行', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('調べるとカードを入手し解決済みになる', () {
+      final g = GameState();
+      final r = g.tap(g.room.hotspot('bed')!);
+      expect(r.outcome, ActionOutcome.gained);
+      expect(g.has('wire'), isTrue);
+      expect(g.isResolved('bed'), isTrue);
+    });
+
+    test('必要カードが無い錠は開かない', () {
+      final g = GameState();
+      final r = g.tap(g.room.hotspot('cabinet')!);
+      expect(r.outcome, ActionOutcome.nothing);
+      expect(g.isResolved('cabinet'), isFalse);
+    });
+
+    test('合成で道具を作り、錠を開けられる', () {
+      final g = GameState();
+      g.tap(g.room.hotspot('bed')!);
+      g.tap(g.room.hotspot('corner')!);
+      final c = g.combine('wire', 'stick');
+      expect(c.outcome, ActionOutcome.gained);
+      expect(g.has('lockpick'), isTrue);
+      final cab = g.tap(g.room.hotspot('cabinet')!);
+      expect(cab.outcome, ActionOutcome.unlocked);
+      expect(g.has('oil'), isTrue);
+    });
+
+    test('間違ったカードを錠に使うと効果がない', () {
+      final g = GameState();
+      g.tap(g.room.hotspot('bed')!);
+      final r = g.useCardOn(g.room.hotspot('cabinet')!, 'wire');
+      expect(r.outcome, ActionOutcome.nothing);
+      expect(g.isResolved('cabinet'), isFalse);
+    });
+
+    test('隠しホットスポットは解錠で出現する', () {
+      final g = GameState();
+      g.roomIndex = 1; // study
+      expect(g.visibleHotspots.any((h) => h.id == 'safedial'), isFalse);
+      g.discovered.add('safekey');
+      g.tap(g.room.hotspot('safe')!);
+      expect(g.visibleHotspots.any((h) => h.id == 'safedial'), isTrue);
+    });
+  });
+
+  group('全3部屋クリア（ソルバビリティ）', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('意図したルートで最後まで脱出できる', () {
+      final g = GameState();
+
+      // Room 1
+      for (final id in ['bed', 'corner', 'hook', 'crack']) {
+        g.tap(g.room.hotspot(id)!);
+      }
+      g.combine('wire', 'stick');
+      g.tap(g.room.hotspot('cabinet')!);
+      g.combine('rag', 'oil');
+      g.combine('oilyrag', 'stick');
+      g.combine('torch_unlit', 'flint');
+      g.tap(g.room.hotspot('vent')!);
+      final exit1 = g.tap(g.room.hotspot('door1')!);
+      expect(exit1.outcome, ActionOutcome.advanced);
+      expect(g.roomIndex, 1);
+
+      // Room 2
+      for (final id in ['desk', 'drawer', 'bluebook', 'redbook']) {
+        g.tap(g.room.hotspot(id)!);
+      }
+      g.combine('string', 'magnet');
+      g.tap(g.room.hotspot('grate')!);
+      g.tap(g.room.hotspot('safe')!);
+      g.combine('bluebook', 'redbook');
+      g.tap(g.room.hotspot('safedial')!);
+      final exit2 = g.tap(g.room.hotspot('door2')!);
+      expect(exit2.outcome, ActionOutcome.advanced);
+      expect(g.roomIndex, 2);
+
+      // Room 3
+      for (final id in ['floor3', 'window_broken', 'coil', 'decor', 'shelf3']) {
+        g.tap(g.room.hotspot(id)!);
+      }
+      g.combine('gear', 'handle');
+      g.tap(g.room.hotspot('clock')!);
+      g.tap(g.room.hotspot('crankslot')!);
+      g.combine('rope', 'hook');
+      final exit3 = g.tap(g.room.hotspot('hatch')!);
+      expect(exit3.outcome, ActionOutcome.escaped);
+      expect(g.finished, isTrue);
+    });
+  });
+}
