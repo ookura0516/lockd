@@ -48,3 +48,11 @@ app.*.map.json
 /android/key.properties
 *.jks
 *.keystore
+key.properties
+**/key.properties
+.env
+*.aab
+*.ipa
+*_release_artifacts/
+marketing/
+marketing_manga/

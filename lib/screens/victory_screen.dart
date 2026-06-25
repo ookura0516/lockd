@@ -1,11 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../state/game_state.dart';
 import '../theme.dart';
 
 class VictoryScreen extends StatelessWidget {
   const VictoryScreen({super.key});
+
+  // Format elapsed seconds as mm:ss for display and share text.
+  static String _formatTime(int seconds) {
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  // Build a spoiler-free clear-proof message with auto hashtags.
+  static String _buildShareText(GameState game) {
+    return '🗝️ LOCKD: THE ROOM 脱出成功！\n'
+        '集めたカード: ${game.discovered.length} 枚\n'
+        '操作回数: ${game.moves} 手\n'
+        'クリアタイム: ${_formatTime(game.elapsedSeconds)}\n'
+        '突破した部屋: 3 / 3\n'
+        'あなたは LOCKD された部屋から自由になれるか？\n'
+        '#LOCKDTHEROOM #脱出ゲーム #謎解き #デッキ構築';
+  }
+
+  Future<void> _share(BuildContext context, GameState game) async {
+    final box = context.findRenderObject() as RenderBox?;
+    // sharePositionOrigin is required for iPad popover anchoring.
+    await SharePlus.instance.share(
+      ShareParams(
+        text: _buildShareText(game),
+        subject: 'LOCKD: THE ROOM 脱出成功！',
+        sharePositionOrigin:
+            box != null ? box.localToGlobal(Offset.zero) & box.size : null,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +93,10 @@ class VictoryScreen extends StatelessWidget {
                         const SizedBox(height: 10),
                         _Stat(label: '操作回数', value: '${game.moves} 手'),
                         const SizedBox(height: 10),
+                        _Stat(
+                            label: 'クリアタイム',
+                            value: _formatTime(game.elapsedSeconds)),
+                        const SizedBox(height: 10),
                         const _Stat(label: '突破した部屋', value: '3 / 3'),
                       ],
                     ),
@@ -72,6 +108,21 @@ class VictoryScreen extends StatelessWidget {
                     style: TextStyle(color: LockdTheme.textDim, height: 1.6),
                   ),
                   const SizedBox(height: 32),
+                  SizedBox(
+                    width: 240,
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _share(context, game),
+                      icon: const Icon(Icons.share, size: 20),
+                      label: const Text('結果をシェア',
+                          style: TextStyle(fontSize: 16)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: LockdTheme.goldBright,
+                        side: const BorderSide(color: LockdTheme.gold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: 240,
                     height: 52,
