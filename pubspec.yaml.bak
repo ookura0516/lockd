@@ -1,0 +1,38 @@
+name: lockd
+description: "LOCKD: THE ROOM — a real escape-room x deck-building puzzle game."
+publish_to: 'none'
+
+version: 2.0.0+2.0.0
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  ookura_compat:
+    path: ../ookura_core/packages/ookura_compat
+
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+  share_plus: ^13.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#15131C"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"

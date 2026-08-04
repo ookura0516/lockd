@@ -22,8 +22,42 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>ookura-lockd</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ookura-lockd</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>ookura-mainazo</string>
+		<string>ookura-chromacharge</string>
+		<string>ookura-citizen</string>
+		<string>ookura-deckrogue</string>
+		<string>ookura-dememe</string>
+		<string>ookura-gunbai</string>
+		<string>ookura-yobu</string>
+		<string>ookura-yakousei</string>
+		<string>ookura-xidice</string>
+		<string>ookura-nazonote</string>
+		<string>ookura-nazomichi</string>
+		<string>ookura-mawasobi</string>
+		<string>ookura-kyounoitte</string>
+		<string>ookura-pomoquest</string>
+		<string>ookura-komamusubi</string>
+		<string>ookura-hakarte</string>
+		<string>ookura-hanashi</string>
+		<string>ookura-hifumi</string>
+		<string>ookura-hishoquest</string>
+		<string>ookura-hoopbeat</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

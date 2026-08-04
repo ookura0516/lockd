@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/catalog.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
 
@@ -21,7 +22,7 @@ class VictoryScreen extends StatelessWidget {
         '集めたカード: ${game.discovered.length} 枚\n'
         '操作回数: ${game.moves} 手\n'
         'クリアタイム: ${_formatTime(game.elapsedSeconds)}\n'
-        '突破した部屋: 3 / 3\n'
+        '突破した部屋: ${kRooms.length} / ${kRooms.length}\n'
         'あなたは LOCKD された部屋から自由になれるか？\n'
         '#LOCKDTHEROOM #脱出ゲーム #謎解き #デッキ構築';
   }
@@ -97,7 +98,8 @@ class VictoryScreen extends StatelessWidget {
                             label: 'クリアタイム',
                             value: _formatTime(game.elapsedSeconds)),
                         const SizedBox(height: 10),
-                        const _Stat(label: '突破した部屋', value: '3 / 3'),
+                        _Stat(label: '突破した部屋',
+                            value: '${kRooms.length} / ${kRooms.length}'),
                       ],
                     ),
                   ),

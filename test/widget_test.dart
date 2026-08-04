@@ -114,7 +114,7 @@ void main() {
     });
   });
 
-  group('全3部屋クリア（ソルバビリティ）', () {
+  group('全部屋クリア（ソルバビリティ）', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
     test('意図したルートで最後まで脱出できる', () {
@@ -156,8 +156,70 @@ void main() {
       g.tap(g.room.hotspot('crankslot')!);
       g.combine('rope', 'hook');
       final exit3 = g.tap(g.room.hotspot('hatch')!);
-      expect(exit3.outcome, ActionOutcome.escaped);
+      expect(exit3.outcome, ActionOutcome.advanced);
+      expect(g.roomIndex, 3);
+
+      // Room 4（持ち越した磁石の釣り具と油差しを再利用する）
+      for (final id in ['rubble', 'nook']) {
+        g.tap(g.room.hotspot(id)!);
+      }
+      g.tap(g.room.hotspot('waterbed')!);
+      g.combine('valvewheel', 'pipe');
+      g.tap(g.room.hotspot('valve')!);
+      expect(g.visibleHotspots.any((h) => h.id == 'mud'), isTrue);
+      g.tap(g.room.hotspot('mud')!);
+      g.combine('rustykey', 'oilcan');
+      final exit4 = g.tap(g.room.hotspot('lowdoor')!);
+      expect(exit4.outcome, ActionOutcome.advanced);
+      expect(g.roomIndex, 4);
+
+      // Room 5
+      for (final id in ['bench', 'shelf5', 'sacks']) {
+        g.tap(g.room.hotspot(id)!);
+      }
+      g.tap(g.room.hotspot('barrel')!);
+      g.combine('seed', 'fertilizer');
+      g.combine('seedbed', 'fullcan');
+      g.tap(g.room.hotspot('case')!); // 独房で作った開錠ピックを再利用
+      expect(g.has('skykey'), isTrue);
+      g.tap(g.room.hotspot('trellis')!);
+      expect(g.visibleHotspots.any((h) => h.id == 'skylight'), isTrue);
+      final exit5 = g.tap(g.room.hotspot('skylight')!);
+      expect(exit5.outcome, ActionOutcome.escaped);
       expect(g.finished, isTrue);
+    });
+
+    test('仕掛けが要求するカードは、その部屋までに必ず手が届く', () {
+      // 部屋をまたいで持ち越す前提の仕掛け（水底=磁石の釣り具、
+      // 陳列箱=開錠ピック、錆びた鍵=油差し）が破綻していないかを見る。
+      final available = <String>{};
+
+      void expand() {
+        bool changed = true;
+        while (changed) {
+          changed = false;
+          for (final r in kRecipes) {
+            if (available.contains(r.inputA) &&
+                available.contains(r.inputB) &&
+                available.add(r.output)) {
+              changed = true;
+            }
+          }
+        }
+      }
+
+      for (final room in kRooms) {
+        for (final h in room.hotspots) {
+          if (h.gainCardId != null) available.add(h.gainCardId!);
+        }
+        expand();
+        for (final h in room.hotspots) {
+          final need = h.requiredCardId;
+          if (need == null) continue;
+          expect(available.contains(need), isTrue,
+              reason: '${room.id}/${h.id} が要求する $need の入手経路がない');
+        }
+      }
     });
   });
 }

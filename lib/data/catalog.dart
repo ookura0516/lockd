@@ -68,6 +68,40 @@ const List<GameCard> kCards = [
       desc: 'ロープの先に鉄の鉤を結んだ。高所から降りられる脱出具だ。'),
   GameCard(id: 'oilcan', name: '油差し', emoji: '🛢️', tags: ['oil'],
       desc: '棚の隅で見つけた、まだ中身の残る機械油の油差し。'),
+
+  // ---- Room 4: 水没した貯水路 ----
+  GameCard(id: 'pipe', name: '鉄パイプ', emoji: '🔩', tags: ['metal', 'haft'],
+      desc: '崩れた壁から抜き取った、腕ほどの長さの鉄パイプ。'),
+  GameCard(id: 'bucket', name: '木のバケツ', emoji: '🪣', tags: ['vessel'],
+      desc: '通路の窪みに転がっていた、たがの緩んだ木のバケツ。'),
+  GameCard(id: 'valvewheel', name: '弁のハンドル', emoji: '☸️', tags: ['metal', 'gear'],
+      desc: '水底から釣り上げた、排水弁のハンドル。単体では固くて回らない。'),
+  GameCard(id: 'valvebar', name: 'てこ付きハンドル', emoji: '🛞', crafted: true,
+      tags: ['tool', 'metal'],
+      desc: 'ハンドルに鉄パイプを差し込んだ。これなら固着した弁も回せる。'),
+  GameCard(id: 'rustykey', name: '錆びついた鍵', emoji: '🗝️', tags: ['key', 'rust'],
+      desc: '泥の底からすくい上げた鍵。錆で固まって回りそうにない。'),
+  GameCard(id: 'cisternkey', name: '油を差した鍵', emoji: '🔑', crafted: true,
+      tags: ['key'],
+      desc: '錆びた鍵に機械油を染み込ませた。これなら回るはずだ。'),
+
+  // ---- Room 5: 屋上の温室 ----
+  GameCard(id: 'seed', name: '種の袋', emoji: '🌱', tags: ['plant'],
+      desc: '作業台に置かれた紙袋。ラベルには見たことのない蔓草の名。'),
+  GameCard(id: 'wateringcan', name: '空のじょうろ', emoji: '🚿', tags: ['vessel'],
+      desc: '棚から下ろしたブリキのじょうろ。中は空だ。'),
+  GameCard(id: 'fertilizer', name: '培養土', emoji: '🪴', tags: ['plant', 'soil'],
+      desc: '土嚢の山から掻き出した、黒く肥えた培養土。'),
+  GameCard(id: 'fullcan', name: '水を汲んだじょうろ', emoji: '💧', tags: ['water'],
+      desc: '雨水の樽からたっぷり水を汲んだ。'),
+  GameCard(id: 'seedbed', name: '仕込んだ種床', emoji: '🌰', crafted: true,
+      tags: ['plant', 'soil'],
+      desc: '培養土に種を蒔いた。あとは水をやるだけだ。'),
+  GameCard(id: 'vine', name: '芽吹いた蔓', emoji: '🌿', crafted: true,
+      tags: ['plant', 'climb'],
+      desc: '水をやった途端に伸び始めた蔓。この温室の土は、どこかおかしい。'),
+  GameCard(id: 'skykey', name: '天窓の鍵', emoji: '🔑', tags: ['key'],
+      desc: 'ガラスの陳列箱に飾られていた、細長い真鍮の鍵。'),
 ];
 
 /// 全レシピ（A+B=C、順不同）。
@@ -91,6 +125,16 @@ const List<Recipe> kRecipes = [
       flavor: '歯車と取っ手が噛み合い、クランクになった。'),
   Recipe(inputA: 'rope', inputB: 'hook', output: 'grapnel',
       flavor: 'ロープの先で鉤がしっかり結ばれた。'),
+  // Room 4
+  Recipe(inputA: 'valvewheel', inputB: 'pipe', output: 'valvebar',
+      flavor: 'ハンドルの軸に鉄パイプが噛んだ。これでてこが効く。'),
+  Recipe(inputA: 'rustykey', inputB: 'oilcan', output: 'cisternkey',
+      flavor: '錆に油が回り、鍵の歯がわずかに動いた。'),
+  // Room 5
+  Recipe(inputA: 'seed', inputB: 'fertilizer', output: 'seedbed',
+      flavor: '培養土に種を蒔いた。土がかすかに熱を持っている。'),
+  Recipe(inputA: 'seedbed', inputB: 'fullcan', output: 'vine',
+      flavor: '水が染みた瞬間、種は音を立てて芽を吹いた。'),
 ];
 
 /// 全部屋。順番に攻略していく。
@@ -228,6 +272,92 @@ const List<GameRoom> kRooms = [
           requiredCardId: 'grapnel', isExit: true,
           resolveText: '鉤縄を高窓に掛け、夜風の中をロープづたいに降りていく──。',
           lockedText: '高窓は開いたが、地上ははるか下だ。降りる手段が要る。'),
+    ],
+  ),
+
+  // ===== Room 4 =====
+  GameRoom(
+    id: 'cistern',
+    name: '水没した貯水路',
+    subtitle: 'THE FLOODED CISTERN',
+    intro:
+        'ロープを伝って降りた先は、地上ではなかった。膝まで水に浸かった石造りの貯水路。\n'
+        '水位を下げないと、この先へは進めそうにない。',
+    hints: [
+      '崩れた壁と通路の窪みを調べよう。鉄パイプと木のバケツが手に入る。',
+      '水底で何かが光っている。書斎で作った「磁石の釣り具」がまだ使えるはずだ。',
+      '「弁のハンドル」は固くて素手では回らない。鉄パイプを差し込んでてこにしよう。',
+      '水位が下がったら泥をバケツですくう。出てきた錆びた鍵には、時計塔の油差しを。',
+    ],
+    hotspots: [
+      Hotspot(id: 'rubble', label: '崩れた壁', emoji: '🧱', dx: 0.22, dy: 0.34,
+          gainCardId: 'pipe',
+          resolveText: '崩れた壁の隙間から、腕ほどの鉄パイプを抜き取った。'),
+      Hotspot(id: 'nook', label: '通路の窪み', emoji: '🪣', dx: 0.80, dy: 0.62,
+          gainCardId: 'bucket',
+          resolveText: '窪みに木のバケツが転がっていた。'),
+      Hotspot(id: 'waterbed', label: '水底のきらめき', emoji: '💧', dx: 0.52, dy: 0.80,
+          requiredCardId: 'magnetline', gainCardId: 'valvewheel',
+          resolveText: '釣り具を沈めると、鉄のハンドルが磁石に吸いついてきた。',
+          lockedText: '濁った水の底で金属が光っている。手を入れても届かない。'),
+      Hotspot(id: 'valve', label: '錆びた排水弁', emoji: '🛞', dx: 0.16, dy: 0.66,
+          requiredCardId: 'valvebar', revealIds: ['mud', 'lowdoor'],
+          resolveText: 'てこを効かせて回すと弁が開き、渦を巻いて水が引いていく──。',
+          lockedText: '大きな排水弁。ハンドルの軸だけが残っていて、素手では回せない。'),
+      Hotspot(id: 'mud', label: '露わになった泥底', emoji: '🕳️', dx: 0.62, dy: 0.86,
+          hiddenInitially: true,
+          requiredCardId: 'bucket', gainCardId: 'rustykey',
+          resolveText: 'バケツで泥をすくうと、底から錆びついた鍵が出てきた。',
+          lockedText: '泥が深い。素手ではかき分けられない。'),
+      Hotspot(id: 'lowdoor', label: '水門の扉', emoji: '🚪', dx: 0.50, dy: 0.46,
+          hiddenInitially: true,
+          requiredCardId: 'cisternkey', isExit: true,
+          resolveText: '油の回った鍵が回り、水門の扉が重い音を立てて開いた──。',
+          lockedText: '水が引いて現れた鉄の扉。鍵穴は錆で埋まりかけている。'),
+    ],
+  ),
+
+  // ===== Room 5 =====
+  GameRoom(
+    id: 'glasshouse',
+    name: '屋上の温室',
+    subtitle: 'THE ROOFTOP GLASSHOUSE',
+    intro:
+        '水門の先の階段を上りきると、月明かりのガラス屋根の下に出た。屋上の温室だ。\n'
+        '天窓の向こうに夜空が見える。あれを開ければ、今度こそ外だ。',
+    hints: [
+      '作業台・棚・土嚢の山を調べよう。種・じょうろ・培養土が揃う。',
+      '雨水の樽にじょうろを浸せば水が汲める。',
+      '培養土＋種で種床を作り、水を汲んだじょうろをかけると蔓が芽吹く。',
+      'ガラスの陳列箱は独房で作った開錠ピックで開く。蔓を格子に這わせてから天窓へ。',
+    ],
+    hotspots: [
+      Hotspot(id: 'bench', label: '作業台', emoji: '🪑', dx: 0.24, dy: 0.64,
+          gainCardId: 'seed',
+          resolveText: '作業台の上に、蔓草の種の袋が置かれていた。'),
+      Hotspot(id: 'shelf5', label: '道具棚', emoji: '🗄️', dx: 0.82, dy: 0.36,
+          gainCardId: 'wateringcan',
+          resolveText: '棚からブリキのじょうろを下ろした。中は空だ。'),
+      Hotspot(id: 'sacks', label: '土嚢の山', emoji: '🪴', dx: 0.72, dy: 0.80,
+          gainCardId: 'fertilizer',
+          resolveText: '土嚢を破ると、黒く肥えた培養土が出てきた。'),
+      Hotspot(id: 'barrel', label: '雨水の樽', emoji: '🛢️', dx: 0.16, dy: 0.36,
+          requiredCardId: 'wateringcan', gainCardId: 'fullcan',
+          resolveText: 'じょうろを樽に沈め、たっぷりと水を汲んだ。',
+          lockedText: '雨水を溜めた樽。水を運ぶ入れ物がいる。'),
+      Hotspot(id: 'case', label: 'ガラスの陳列箱', emoji: '🔒', dx: 0.40, dy: 0.28,
+          requiredCardId: 'lockpick', gainCardId: 'skykey',
+          resolveText: 'ピックで留め金を外すと、細長い真鍮の鍵が収まっていた。',
+          lockedText: 'ガラスの箱に鍵が飾られている。留め金は小さな錠だ。'),
+      Hotspot(id: 'trellis', label: '天窓下の格子', emoji: '🪟', dx: 0.56, dy: 0.56,
+          requiredCardId: 'vine', revealIds: ['skylight'],
+          resolveText: '蔓を根元に置くと、格子を伝って一気に天窓まで這い上がった。',
+          lockedText: '天窓まで格子が伸びているが、掴んで登れる高さではない。'),
+      Hotspot(id: 'skylight', label: '天窓', emoji: '🌙', dx: 0.52, dy: 0.16,
+          hiddenInitially: true,
+          requiredCardId: 'skykey', isExit: true,
+          resolveText: '蔓を登って天窓の錠を開けると、夜風が一気に流れ込んだ──。',
+          lockedText: '天窓には内側から錠が下りている。細い鍵穴だ。'),
     ],
   ),
 ];
