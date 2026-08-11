@@ -6,6 +6,6 @@ const OokuraAppContext kOokuraContext = OokuraAppContext(
   appId: 'lockd',
   displayName: 'LOCKD',
   genres: [],
-  ios: OokuraIosInfo(storeId: '', scheme: 'ookura-lockd'),
+  ios: OokuraIosInfo(storeId: '6785246165', scheme: 'ookura-lockd'),
   tier: 'A',
 );
