@@ -16,13 +16,54 @@ class RoomScreen extends StatefulWidget {
   State<RoomScreen> createState() => _RoomScreenState();
 }
 
-class _RoomScreenState extends State<RoomScreen> {
+class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
   bool _introShown = false;
+
+  // クリアタイム計測。操作の直前・画面離脱・バックグラウンド移行のたびに
+  // 前回フラッシュ以降の秒数を GameState.addElapsed へ積む。
+  final Stopwatch _watch = Stopwatch();
+  int _flushedSeconds = 0;
+  late GameState _game;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _watch.start();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowIntro());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _game = context.read<GameState>();
+  }
+
+  @override
+  void dispose() {
+    _flushElapsed();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // バックグラウンド中は計時を止める（放置でタイムが伸びないように）。
+    if (state == AppLifecycleState.resumed) {
+      _watch.start();
+    } else {
+      _flushElapsed();
+      _watch.stop();
+    }
+  }
+
+  void _flushElapsed() {
+    final total = _watch.elapsed.inSeconds;
+    final delta = total - _flushedSeconds;
+    if (delta > 0) {
+      _flushedSeconds = total;
+      _game.addElapsed(delta);
+    }
   }
 
   void _maybeShowIntro() {
@@ -67,6 +108,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await _showLockedDialog(h);
       return;
     }
+    _flushElapsed();
     final result = game.tap(h);
     HapticFeedback.lightImpact();
     await _handleResult(result, h);
@@ -103,6 +145,7 @@ class _RoomScreenState extends State<RoomScreen> {
       builder: (ctx) => _DeckPicker(deck: game.deck, prompt: 'どのカードを使う？'),
     );
     if (picked == null || !mounted) return;
+    _flushElapsed();
     final result = game.useCardOn(h, picked);
     HapticFeedback.lightImpact();
     await _handleResult(result, h);

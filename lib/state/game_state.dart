@@ -24,6 +24,8 @@ class GameState extends ChangeNotifier {
   int hintLevel = 0; // 現在の部屋で開示したヒント数
   bool finished = false; // 全部屋クリア
   int elapsedSeconds = 0; // クリアまでの累計秒（簡易計測）
+  int roomElapsedSeconds = 0; // 現在の部屋に入ってからの秒数
+  final Map<String, int> bestTimes = {}; // 部屋id → ベスト秒（リセット後も残す）
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -99,6 +101,7 @@ class GameState extends ChangeNotifier {
     _save();
 
     if (h.isExit) {
+      _recordRoomBest();
       if (roomIndex >= kRooms.length - 1) {
         finished = true;
         _save();
@@ -150,8 +153,21 @@ class GameState extends ChangeNotifier {
     return h;
   }
 
+  /// プレイ画面が計測した経過秒を積む。クリア後（結果画面の滞在中など）は加算しない。
   void addElapsed(int seconds) {
+    if (seconds <= 0 || finished) return;
     elapsedSeconds += seconds;
+    roomElapsedSeconds += seconds;
+    _save();
+  }
+
+  /// 部屋クリア時に呼ぶ。所要秒が既存ベストより短ければ更新し、部屋内経過を戻す。
+  void _recordRoomBest() {
+    final prev = bestTimes[room.id];
+    if (prev == null || roomElapsedSeconds < prev) {
+      bestTimes[room.id] = roomElapsedSeconds;
+    }
+    roomElapsedSeconds = 0;
   }
 
   // ---- 永続化 ----
@@ -170,6 +186,13 @@ class GameState extends ChangeNotifier {
       ..addAll(p.getStringList('revealed') ?? const []);
     moves = p.getInt('moves') ?? 0;
     elapsedSeconds = p.getInt('elapsed') ?? 0;
+    roomElapsedSeconds = p.getInt('roomElapsed') ?? 0;
+    bestTimes.clear();
+    for (final e in p.getStringList('bestTimes') ?? const <String>[]) {
+      final i = e.lastIndexOf(':');
+      final v = i < 0 ? null : int.tryParse(e.substring(i + 1));
+      if (v != null) bestTimes[e.substring(0, i)] = v;
+    }
     finished = p.getBool('finished') ?? false;
     _loaded = true;
     notifyListeners();
@@ -183,6 +206,9 @@ class GameState extends ChangeNotifier {
     await p.setStringList('revealed', revealed.toList());
     await p.setInt('moves', moves);
     await p.setInt('elapsed', elapsedSeconds);
+    await p.setInt('roomElapsed', roomElapsedSeconds);
+    await p.setStringList('bestTimes',
+        [for (final e in bestTimes.entries) '${e.key}:${e.value}']);
     await p.setBool('finished', finished);
   }
 
@@ -194,6 +220,7 @@ class GameState extends ChangeNotifier {
     moves = 0;
     hintLevel = 0;
     elapsedSeconds = 0;
+    roomElapsedSeconds = 0; // bestTimes は挑戦をまたぐ記録なので消さない
     finished = false;
     await _save();
     notifyListeners();
