@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../data/catalog.dart';
 import '../models.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
@@ -327,7 +328,7 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
         title: Column(
           children: [
             Text(room.name, style: const TextStyle(fontSize: 16)),
-            Text('${room.subtitle}  ·  Act ${game.roomIndex + 1}/${3}',
+            Text('${room.subtitle}  ·  Act ${game.roomIndex + 1}/${kRooms.length}',
                 style: const TextStyle(
                     fontSize: 10, color: LockdTheme.textDim, letterSpacing: 1)),
           ],
