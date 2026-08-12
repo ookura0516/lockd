@@ -2,12 +2,31 @@ name: lockd
 description: "LOCKD: THE ROOM — a real escape-room x deck-building puzzle game."
 publish_to: 'none'
 
-version: 2.0.0+2.0.0
+version: 2.6.0+2600
 
 environment:
   sdk: ^3.11.4
 
 dependencies:
+  # >>> ookura-core managed (okr) — 手編集禁止
+  ookura_foundation:
+    path: ../ookura_core/packages/ookura_foundation
+  ookura_remote:
+    path: ../ookura_core/packages/ookura_remote
+  ookura_settings:
+    path: ../ookura_core/packages/ookura_settings
+  ookura_promo:
+    path: ../ookura_core/packages/ookura_promo
+  ookura_review:
+    path: ../ookura_core/packages/ookura_review
+  ookura_backup:
+    path: ../ookura_core/packages/ookura_backup
+  ookura_streak:
+    path: ../ookura_core/packages/ookura_streak
+  # <<< ookura-core managed
+  ookura_charts:
+    path: ../ookura_core/packages/ookura_charts
+
   flutter:
     sdk: flutter
   ookura_compat:
