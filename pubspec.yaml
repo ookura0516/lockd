@@ -2,8 +2,7 @@ name: lockd
 description: "LOCKD: THE ROOM — a real escape-room x deck-building puzzle game."
 publish_to: 'none'
 
-version: 2.6.0+2600
-
+version: 2.6.1+2601
 environment:
   sdk: ^3.11.4
 
