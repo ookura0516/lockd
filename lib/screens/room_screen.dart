@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ookura_review/ookura_review.dart';
 import 'package:provider/provider.dart';
 
 import '../data/catalog.dart';
@@ -163,6 +164,8 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
         }
         break;
       case ActionOutcome.advanced:
+        // 部屋を1つ抜けた＝満足度が高い瞬間。依頼の資格だけ積む。
+        await ReviewModule.instance.signal();
         await _showTransition(r.message);
         if (mounted) {
           setState(() {}); // 新しい部屋を描画
