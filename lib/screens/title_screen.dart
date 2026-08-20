@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/catalog.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
+import 'codex_screen.dart';
 import 'room_screen.dart';
 import 'victory_screen.dart';
 
@@ -91,6 +93,18 @@ class TitleScreen extends StatelessWidget {
                         label: '脱出を始める',
                         onTap: () => _enter(context),
                       ),
+                    if (game.lifetimeDiscovered.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      _BigButton(
+                        label:
+                            '📖 カード図鑑  ${game.lifetimeDiscovered.length}/${kCards.length}',
+                        outlined: true,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const CodexScreen()),
+                        ),
+                      ),
+                    ],
                   ],
                   const SizedBox(height: 48),
                   const Text(

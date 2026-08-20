@@ -26,6 +26,8 @@ class GameState extends ChangeNotifier {
   int elapsedSeconds = 0; // クリアまでの累計秒（簡易計測）
   int roomElapsedSeconds = 0; // 現在の部屋に入ってからの秒数
   final Map<String, int> bestTimes = {}; // 部屋id → ベスト秒（リセット後も残す）
+  /// これまでに一度でも入手・合成したカード（図鑑用。リセット後も残す）。
+  final Set<String> lifetimeDiscovered = {};
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -93,6 +95,7 @@ class GameState extends ChangeNotifier {
     GameCard? gained;
     if (h.gainCardId != null && !has(h.gainCardId!)) {
       discovered.add(h.gainCardId!);
+      lifetimeDiscovered.add(h.gainCardId!);
       gained = cardById(h.gainCardId!);
     }
     for (final id in h.revealIds) {
@@ -136,6 +139,7 @@ class GameState extends ChangeNotifier {
           'すでに作ってある：${cardById(r.output).name}', card: cardById(r.output));
     }
     discovered.add(r.output);
+    lifetimeDiscovered.add(r.output);
     _save();
     notifyListeners();
     final out = cardById(r.output);
@@ -194,6 +198,11 @@ class GameState extends ChangeNotifier {
       if (v != null) bestTimes[e.substring(0, i)] = v;
     }
     finished = p.getBool('finished') ?? false;
+    lifetimeDiscovered
+      ..clear()
+      ..addAll(p.getStringList('lifetimeDiscovered') ?? const [])
+      // 既存セーブからの引き継ぎ：現在の所持カードは発見済みとして数える。
+      ..addAll(discovered);
     _loaded = true;
     notifyListeners();
   }
@@ -210,6 +219,7 @@ class GameState extends ChangeNotifier {
     await p.setStringList('bestTimes',
         [for (final e in bestTimes.entries) '${e.key}:${e.value}']);
     await p.setBool('finished', finished);
+    await p.setStringList('lifetimeDiscovered', lifetimeDiscovered.toList());
   }
 
   Future<void> reset() async {
@@ -220,7 +230,7 @@ class GameState extends ChangeNotifier {
     moves = 0;
     hintLevel = 0;
     elapsedSeconds = 0;
-    roomElapsedSeconds = 0; // bestTimes は挑戦をまたぐ記録なので消さない
+    roomElapsedSeconds = 0; // bestTimes / lifetimeDiscovered は挑戦をまたぐ記録なので消さない
     finished = false;
     await _save();
     notifyListeners();

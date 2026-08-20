@@ -102,7 +102,32 @@ const List<GameCard> kCards = [
       desc: '水をやった途端に伸び始めた蔓。この温室の土は、どこかおかしい。'),
   GameCard(id: 'skykey', name: '天窓の鍵', emoji: '🔑', tags: ['key'],
       desc: 'ガラスの陳列箱に飾られていた、細長い真鍮の鍵。'),
+
+  // ---- 隠しレシピ（クリアには不要。図鑑を埋めるための発見要素） ----
+  GameCard(id: 'compass', name: '即席コンパス', emoji: '🧭', crafted: true,
+      tags: ['tool', 'magnet'],
+      desc: '磁石で撫でた針金を浮かべた即席の方位磁石。北がどちらか、もう迷わない。'),
+  GameCard(id: 'sparkshower', name: '火花打ち', emoji: '💥', crafted: true,
+      tags: ['spark', 'metal'],
+      desc: '鉄パイプに火打石を打ちつけると盛大に火花が散る。囚われの身の花火だ。'),
+  GameCard(id: 'banner', name: '結び旗', emoji: '🚩', crafted: true,
+      tags: ['cloth', 'cord'],
+      desc: 'ぼろ布を紐に結んだ。誰かに見つけてもらうための、ささやかな目印。'),
+  GameCard(id: 'pendulum', name: '真鍮の振り子', emoji: '🕰️', crafted: true,
+      tags: ['gear', 'cord'],
+      desc: '歯車を紐で吊るした振り子。時計塔の鼓動が、手のひらで揺れている。'),
+  GameCard(id: 'lantern', name: 'バケツランタン', emoji: '🏮', crafted: true,
+      tags: ['fire', 'vessel'],
+      desc: 'バケツに松明を立てた即席ランタン。持ち歩くには少々かさばる。'),
+  GameCard(id: 'garland', name: '蔓の花冠', emoji: '🌸', crafted: true,
+      tags: ['plant', 'cloth'],
+      desc: '芽吹いた蔓に布を編み込んだ小さな冠。脱出の記念にひとつ。'),
 ];
+
+/// 隠しレシピの成果物。図鑑では「？？？（隠しレシピ）」として予告する。
+const Set<String> kHiddenCardIds = {
+  'compass', 'sparkshower', 'banner', 'pendulum', 'lantern', 'garland',
+};
 
 /// 全レシピ（A+B=C、順不同）。
 const List<Recipe> kRecipes = [
@@ -135,6 +160,20 @@ const List<Recipe> kRecipes = [
       flavor: '培養土に種を蒔いた。土がかすかに熱を持っている。'),
   Recipe(inputA: 'seedbed', inputB: 'fullcan', output: 'vine',
       flavor: '水が染みた瞬間、種は音を立てて芽を吹いた。'),
+
+  // ---- 隠しレシピ（進行には不要） ----
+  Recipe(inputA: 'wire', inputB: 'magnet', output: 'compass',
+      flavor: '磁石で針金を根気よく撫でると、針はゆっくり北を向いた。'),
+  Recipe(inputA: 'flint', inputB: 'pipe', output: 'sparkshower',
+      flavor: '打ちつけた瞬間、闇に火花が散った。'),
+  Recipe(inputA: 'rag', inputB: 'string', output: 'banner',
+      flavor: '布切れが風にはためく。小さな旗のできあがりだ。'),
+  Recipe(inputA: 'gear', inputB: 'string', output: 'pendulum',
+      flavor: '吊るした歯車が、時を刻むように揺れはじめた。'),
+  Recipe(inputA: 'torch', inputB: 'bucket', output: 'lantern',
+      flavor: 'バケツの中で炎が守られ、安定した明かりになった。'),
+  Recipe(inputA: 'vine', inputB: 'rag', output: 'garland',
+      flavor: '蔓と布を編み込むと、思いがけず可憐な輪になった。'),
 ];
 
 /// 全部屋。順番に攻略していく。
