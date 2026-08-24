@@ -8,8 +8,8 @@ import '../theme.dart';
 import '../widgets/card_widgets.dart';
 
 /// カード図鑑。これまでに一度でも入手・合成したカードを恒久的に記録する。
-/// 隠しレシピの成果物は「？？？（隠しレシピ）」として存在だけを予告し、
-/// 全カードの発見を周回の目標にする。
+/// 隠しレシピの成果物は「隠しレシピ」、真エンディング限定カードは
+/// 「全部屋で金メダル」として存在だけを予告し、全カード発見を周回の目標にする。
 class CodexScreen extends StatelessWidget {
   const CodexScreen({super.key});
 
@@ -53,8 +53,16 @@ class CodexScreen extends StatelessWidget {
                         ),
                       );
                     }
-                    return _UnknownTile(
-                        hidden: kHiddenCardIds.contains(card.id));
+                    if (card.id == kTrueEndCardId) {
+                      // 真エンディング（全部屋・金メダル）でのみ開放される枠。
+                      return const _UnknownTile(
+                          emoji: '🥇', label: '全部屋で金メダル');
+                    }
+                    if (kHiddenCardIds.contains(card.id)) {
+                      return const _UnknownTile(
+                          emoji: '❓', label: '隠しレシピ');
+                    }
+                    return const _UnknownTile(emoji: '🔒', label: '？？？');
                   },
                 ),
               ),
@@ -62,7 +70,8 @@ class CodexScreen extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
-                    '？？？は本編の攻略には不要な「隠しレシピ」。手持ちのカードの意外な組み合わせで見つかる。',
+                    '「隠しレシピ」は本編の攻略に不要な、手持ちカードの意外な組み合わせ。'
+                    '🥇の枠は、全部屋を金メダルで破ったときに開く。',
                     style:
                         TextStyle(color: LockdTheme.textDim, fontSize: 11),
                   ),
@@ -80,8 +89,9 @@ class CodexScreen extends StatelessWidget {
 }
 
 class _UnknownTile extends StatelessWidget {
-  final bool hidden;
-  const _UnknownTile({required this.hidden});
+  final String emoji;
+  final String label;
+  const _UnknownTile({required this.emoji, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -94,13 +104,13 @@ class _UnknownTile extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(hidden ? '❓' : '🔒',
+          Text(emoji,
               style: TextStyle(
                   fontSize: 30,
                   color: Colors.white.withValues(alpha: 0.35))),
           const SizedBox(height: 4),
           Text(
-            hidden ? '隠しレシピ' : '？？？',
+            label,
             style: const TextStyle(fontSize: 10, color: LockdTheme.textDim),
           ),
         ],

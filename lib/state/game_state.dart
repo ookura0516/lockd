@@ -21,11 +21,14 @@ class GameState extends ChangeNotifier {
   final Set<String> resolved = {}; // 解決済みホットスポット id（部屋接頭辞付き）
   final Set<String> revealed = {}; // 出現させた隠しホットスポット id（部屋接頭辞付き）
   int moves = 0;
+  int roomMoves = 0; // 現在の部屋に入ってからの操作数（メダル判定用）
   int hintLevel = 0; // 現在の部屋で開示したヒント数
   bool finished = false; // 全部屋クリア
   int elapsedSeconds = 0; // クリアまでの累計秒（簡易計測）
   int roomElapsedSeconds = 0; // 現在の部屋に入ってからの秒数
   final Map<String, int> bestTimes = {}; // 部屋id → ベスト秒（リセット後も残す）
+  /// 部屋id → これまでの最高メダル（3=金 2=銀 1=銅。リセット後も残す）。
+  final Map<String, int> bestMedals = {};
   /// これまでに一度でも入手・合成したカード（図鑑用。リセット後も残す）。
   final Set<String> lifetimeDiscovered = {};
   bool _loaded = false;
@@ -33,6 +36,45 @@ class GameState extends ChangeNotifier {
   bool get loaded => _loaded;
   GameRoom get room => kRooms[roomIndex.clamp(0, kRooms.length - 1)];
   bool get hasSave => discovered.isNotEmpty || resolved.isNotEmpty || roomIndex > 0;
+
+  // ---- メダル評価 ----
+
+  static const int medalGold = 3;
+  static const int medalSilver = 2;
+  static const int medalBronze = 1;
+
+  /// 1回の部屋クリア成績からメダルを判定する（3=金 2=銀 1=銅）。
+  /// 金＝ノーヒント・基準手数+2以内・基準タイム以内。
+  /// 銀＝ヒント2つ以内・基準手数+8以内・基準タイムの2倍以内。銅＝クリア。
+  static int judgeMedal(GameRoom room,
+      {required int seconds, required int moves, required int hints}) {
+    if (hints == 0 &&
+        moves <= room.parMoves + 2 &&
+        seconds <= room.goldTimeSeconds) {
+      return medalGold;
+    }
+    if (hints <= 2 &&
+        moves <= room.parMoves + 8 &&
+        seconds <= room.goldTimeSeconds * 2) {
+      return medalSilver;
+    }
+    return medalBronze;
+  }
+
+  /// メダルランクの表示用絵文字（0=未獲得）。
+  static String medalEmoji(int rank) => switch (rank) {
+        medalGold => '🥇',
+        medalSilver => '🥈',
+        medalBronze => '🥉',
+        _ => '—',
+      };
+
+  /// その部屋のこれまでの最高メダル（0=未クリア）。
+  int medalRank(String roomId) => bestMedals[roomId] ?? 0;
+
+  /// 全部屋で金メダル＝真エンディング（隠しカード＋追加エピローグ）開放。
+  bool get trueEnded =>
+      kRooms.every((r) => (bestMedals[r.id] ?? 0) >= medalGold);
 
   List<GameCard> get deck {
     final list = discovered.map(cardById).toList();
@@ -92,6 +134,7 @@ class GameState extends ChangeNotifier {
   ActionResult _resolve(Hotspot h, {GameCard? usedCard}) {
     resolved.add(_key(h.id));
     moves++;
+    roomMoves++;
     GameCard? gained;
     if (h.gainCardId != null && !has(h.gainCardId!)) {
       discovered.add(h.gainCardId!);
@@ -133,6 +176,7 @@ class GameState extends ChangeNotifier {
           ActionOutcome.nothing, 'この2つはうまく噛み合わない…別の組み合わせを試そう。');
     }
     moves++;
+    roomMoves++;
     if (has(r.output)) {
       _save();
       return ActionResult(ActionOutcome.alreadyHave,
@@ -148,11 +192,13 @@ class GameState extends ChangeNotifier {
   }
 
   /// この部屋で次のヒントを開示する。
+  /// 開示数はメダル判定に効くため、その場で保存する。
   String? nextHint() {
     final hints = room.hints;
     if (hintLevel >= hints.length) return null;
     final h = hints[hintLevel];
     hintLevel++;
+    _save();
     notifyListeners();
     return h;
   }
@@ -165,13 +211,24 @@ class GameState extends ChangeNotifier {
     _save();
   }
 
-  /// 部屋クリア時に呼ぶ。所要秒が既存ベストより短ければ更新し、部屋内経過を戻す。
+  /// 部屋クリア時に呼ぶ。所要秒が既存ベストより短ければ更新し、
+  /// 今回の成績（秒・手数・ヒント数）でメダルを判定して最高位を残す。
+  /// 全部屋金が揃った瞬間に真エンディングの隠しカードを図鑑へ加える。
   void _recordRoomBest() {
     final prev = bestTimes[room.id];
     if (prev == null || roomElapsedSeconds < prev) {
       bestTimes[room.id] = roomElapsedSeconds;
     }
+    final medal = judgeMedal(room,
+        seconds: roomElapsedSeconds, moves: roomMoves, hints: hintLevel);
+    if (medal > (bestMedals[room.id] ?? 0)) {
+      bestMedals[room.id] = medal;
+    }
+    if (trueEnded) {
+      lifetimeDiscovered.add(kTrueEndCardId);
+    }
     roomElapsedSeconds = 0;
+    roomMoves = 0;
   }
 
   // ---- 永続化 ----
@@ -189,6 +246,9 @@ class GameState extends ChangeNotifier {
       ..clear()
       ..addAll(p.getStringList('revealed') ?? const []);
     moves = p.getInt('moves') ?? 0;
+    // 旧バージョンのセーブには無いキー。既定値0＝部屋に入り直した扱い。
+    roomMoves = p.getInt('roomMoves') ?? 0;
+    hintLevel = p.getInt('hintLevel') ?? 0;
     elapsedSeconds = p.getInt('elapsed') ?? 0;
     roomElapsedSeconds = p.getInt('roomElapsed') ?? 0;
     bestTimes.clear();
@@ -196,6 +256,12 @@ class GameState extends ChangeNotifier {
       final i = e.lastIndexOf(':');
       final v = i < 0 ? null : int.tryParse(e.substring(i + 1));
       if (v != null) bestTimes[e.substring(0, i)] = v;
+    }
+    bestMedals.clear();
+    for (final e in p.getStringList('bestMedals') ?? const <String>[]) {
+      final i = e.lastIndexOf(':');
+      final v = i < 0 ? null : int.tryParse(e.substring(i + 1));
+      if (v != null) bestMedals[e.substring(0, i)] = v;
     }
     finished = p.getBool('finished') ?? false;
     lifetimeDiscovered
@@ -214,10 +280,14 @@ class GameState extends ChangeNotifier {
     await p.setStringList('resolved', resolved.toList());
     await p.setStringList('revealed', revealed.toList());
     await p.setInt('moves', moves);
+    await p.setInt('roomMoves', roomMoves);
+    await p.setInt('hintLevel', hintLevel);
     await p.setInt('elapsed', elapsedSeconds);
     await p.setInt('roomElapsed', roomElapsedSeconds);
     await p.setStringList('bestTimes',
         [for (final e in bestTimes.entries) '${e.key}:${e.value}']);
+    await p.setStringList('bestMedals',
+        [for (final e in bestMedals.entries) '${e.key}:${e.value}']);
     await p.setBool('finished', finished);
     await p.setStringList('lifetimeDiscovered', lifetimeDiscovered.toList());
   }
@@ -228,9 +298,11 @@ class GameState extends ChangeNotifier {
     resolved.clear();
     revealed.clear();
     moves = 0;
+    roomMoves = 0;
     hintLevel = 0;
     elapsedSeconds = 0;
-    roomElapsedSeconds = 0; // bestTimes / lifetimeDiscovered は挑戦をまたぐ記録なので消さない
+    // bestTimes / bestMedals / lifetimeDiscovered は挑戦をまたぐ記録なので消さない
+    roomElapsedSeconds = 0;
     finished = false;
     await _save();
     notifyListeners();

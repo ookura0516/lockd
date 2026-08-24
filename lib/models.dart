@@ -107,6 +107,12 @@ class GameRoom {
   /// 段階的に開示するヒント。
   final List<String> hints;
 
+  /// メダル評価の基準手数（意図ルート通りに解いたときの最短操作数）。
+  final int parMoves;
+
+  /// 金メダルの制限秒数。銀メダルはこの2倍を上限とする。
+  final int goldTimeSeconds;
+
   const GameRoom({
     required this.id,
     required this.name,
@@ -114,6 +120,8 @@ class GameRoom {
     required this.intro,
     required this.hotspots,
     this.hints = const [],
+    this.parMoves = 12,
+    this.goldTimeSeconds = 360,
   });
 
   Hotspot? hotspot(String id) {

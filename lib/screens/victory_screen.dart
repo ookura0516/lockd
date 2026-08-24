@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../data/catalog.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
+import '../widgets/card_widgets.dart';
 
 class VictoryScreen extends StatefulWidget {
   const VictoryScreen({super.key});
@@ -135,12 +136,18 @@ class _VictoryScreenState extends State<VictoryScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  _MedalPanel(game: game),
                   const SizedBox(height: 28),
                   const Text(
                     '冷たい夜風が頬を撫でた。\nあなたは LOCKD された部屋から、自由になった。',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: LockdTheme.textDim, height: 1.6),
                   ),
+                  if (game.trueEnded) ...[
+                    const SizedBox(height: 24),
+                    const _TrueEnding(),
+                  ],
                   const SizedBox(height: 32),
                   SizedBox(
                     width: 240,
@@ -184,6 +191,114 @@ class _VictoryScreenState extends State<VictoryScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 部屋ごとのメダル評価。全部屋金なら真エンディングへの導入になる。
+class _MedalPanel extends StatelessWidget {
+  final GameState game;
+  const _MedalPanel({required this.game});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 280,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      decoration: BoxDecoration(
+        color: LockdTheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+            color: game.trueEnded ? LockdTheme.gold : Colors.white12),
+      ),
+      child: Column(
+        children: [
+          const Text('メダル評価',
+              style: TextStyle(
+                  color: LockdTheme.goldBright,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13)),
+          const SizedBox(height: 10),
+          for (final room in kRooms)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(room.name,
+                        style: const TextStyle(
+                            color: LockdTheme.textDim, fontSize: 12)),
+                  ),
+                  Text(GameState.medalEmoji(game.medalRank(room.id)),
+                      style: const TextStyle(fontSize: 16)),
+                ],
+              ),
+            ),
+          if (!game.trueEnded) ...[
+            const SizedBox(height: 8),
+            const Text(
+              '全部屋をノーヒント・最短手数・好タイムの金メダルで破ると、\nもうひとつの結末が明かされる。',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: LockdTheme.textDim, fontSize: 10, height: 1.5),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 真エンディング：追加エピローグと隠しカード（黄金の懐中時計）の開放。
+class _TrueEnding extends StatelessWidget {
+  const _TrueEnding();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2415),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: LockdTheme.gold, width: 1.5),
+      ),
+      child: Column(
+        children: [
+          ShaderMask(
+            shaderCallback: (r) => const LinearGradient(
+              colors: [LockdTheme.goldBright, LockdTheme.gold],
+            ).createShader(r),
+            child: const Text('真エンディング',
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 3,
+                    color: Colors.white)),
+          ),
+          const Text('TRUE END',
+              style: TextStyle(
+                  color: LockdTheme.textDim,
+                  letterSpacing: 4,
+                  fontSize: 10)),
+          const SizedBox(height: 16),
+          const Text(
+            'すべての部屋を、誰の助けも借りず、一手も迷わずに破ったあなたへ。\n\n'
+            '扉の外の石畳に、黄金の懐中時計が落ちていた。\n'
+            '拾い上げると、蓋の裏に刻まれた頭文字が月明かりに光る。\n'
+            '──それは、あなた自身の頭文字だった。\n\n'
+            'この部屋を LOCKD したのは、いつかの夜のあなただ。\n'
+            'そして今夜、あなたは自分の仕掛けたすべての錠を破った。',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: Color(0xFFEDE9F2), fontSize: 12, height: 1.8),
+          ),
+          const SizedBox(height: 18),
+          BigCard(card: cardById(kTrueEndCardId)),
+          const SizedBox(height: 10),
+          const Text('隠しカードが図鑑に加わった',
+              style: TextStyle(color: LockdTheme.goldBright, fontSize: 11)),
+        ],
       ),
     );
   }

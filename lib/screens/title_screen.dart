@@ -105,6 +105,11 @@ class TitleScreen extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (game.bestMedals.isNotEmpty ||
+                        game.bestTimes.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      _MedalBoard(game: game),
+                    ],
                   ],
                   const SizedBox(height: 48),
                   const Text(
@@ -146,6 +151,83 @@ class TitleScreen extends StatelessWidget {
       await context.read<GameState>().reset();
       if (context.mounted) _enter(context);
     }
+  }
+}
+
+/// 部屋ごとのメダルとベストタイムの一覧。全部屋金で真エンディングを予告する。
+class _MedalBoard extends StatelessWidget {
+  final GameState game;
+  const _MedalBoard({required this.game});
+
+  static String _formatTime(int seconds) {
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 300,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: LockdTheme.surface.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: game.trueEnded ? LockdTheme.gold : Colors.white12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('🏅 部屋の記録',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: LockdTheme.goldBright,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13)),
+          const SizedBox(height: 10),
+          for (final room in kRooms)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 28,
+                    child: Text(
+                        GameState.medalEmoji(game.medalRank(room.id)),
+                        style: const TextStyle(fontSize: 15)),
+                  ),
+                  Expanded(
+                    child: Text(room.name,
+                        style: const TextStyle(
+                            color: Color(0xFFEDE9F2), fontSize: 12)),
+                  ),
+                  Text(
+                    game.bestTimes.containsKey(room.id)
+                        ? _formatTime(game.bestTimes[room.id]!)
+                        : '--:--',
+                    style: const TextStyle(
+                        color: LockdTheme.textDim, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            game.trueEnded
+                ? '⌚ 真エンディング達成'
+                : '金メダル＝ノーヒント・最短手数・好タイム。\n全部屋で金を獲ると──？',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: game.trueEnded
+                    ? LockdTheme.goldBright
+                    : LockdTheme.textDim,
+                fontSize: 10,
+                height: 1.5),
+          ),
+        ],
+      ),
+    );
   }
 }
 
