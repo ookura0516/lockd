@@ -102,6 +102,12 @@ class GameRoom {
   final String name;
   final String subtitle;
   final String intro;
+
+  /// 単独で再挑戦（チャレンジ）に入ったときの導入文。[intro] は前の部屋から
+  /// 来た前提の地の文なので、タイトルから直接入る場合はこちらを使う。
+  /// 空なら [intro] にフォールバックする。
+  final String challengeIntro;
+
   final List<Hotspot> hotspots;
 
   /// 段階的に開示するヒント。
@@ -118,6 +124,7 @@ class GameRoom {
     required this.name,
     required this.subtitle,
     required this.intro,
+    this.challengeIntro = '',
     required this.hotspots,
     this.hints = const [],
     this.parMoves = 12,

@@ -15,6 +15,29 @@ class ActionResult {
 }
 
 class GameState extends ChangeNotifier {
+  GameState()
+      : isChallenge = false,
+        onChallengeCleared = null;
+
+  /// Throwaway state for re-challenging a single cleared room.
+  /// Starts in the target room with its prerequisite cards
+  /// ([kChallengePrereqCards]) granted, and [_save] never writes to the
+  /// main save keys. The clear result is handed to the main-run state
+  /// through [onChallengeCleared].
+  GameState.challenge(int targetRoomIndex, {this.onChallengeCleared})
+      : isChallenge = true {
+    roomIndex = targetRoomIndex.clamp(0, kRooms.length - 1);
+    discovered.addAll(kChallengePrereqCards[room.id] ?? const []);
+    _loaded = true;
+  }
+
+  /// Whether this instance is a single-room challenge session.
+  final bool isChallenge;
+
+  /// Called the moment a challenge exit is solved, with the run's
+  /// seconds / moves / hints so the main state can record the best.
+  final void Function(int seconds, int moves, int hints)? onChallengeCleared;
+
   // 進行状況
   int roomIndex = 0;
   final Set<String> discovered = {}; // 所持カード id
@@ -147,6 +170,13 @@ class GameState extends ChangeNotifier {
     _save();
 
     if (h.isExit) {
+      if (isChallenge) {
+        // Challenge session: freeze the timer, hand the result to the
+        // main-run state, and end without touching any progression.
+        finished = true;
+        onChallengeCleared?.call(roomElapsedSeconds, roomMoves, hintLevel);
+        return ActionResult(ActionOutcome.escaped, h.resolveText);
+      }
       _recordRoomBest();
       if (roomIndex >= kRooms.length - 1) {
         finished = true;
@@ -211,24 +241,48 @@ class GameState extends ChangeNotifier {
     _save();
   }
 
-  /// 部屋クリア時に呼ぶ。所要秒が既存ベストより短ければ更新し、
-  /// 今回の成績（秒・手数・ヒント数）でメダルを判定して最高位を残す。
-  /// 全部屋金が揃った瞬間に真エンディングの隠しカードを図鑑へ加える。
-  void _recordRoomBest() {
-    final prev = bestTimes[room.id];
-    if (prev == null || roomElapsedSeconds < prev) {
-      bestTimes[room.id] = roomElapsedSeconds;
+  /// Shared record path for one room clear, independent of the current
+  /// room index. Updates the best time, keeps the highest medal, and
+  /// unlocks the true ending once every room has gold. Returns the medal
+  /// earned by this run; persisting is left to the caller.
+  int recordRoomBest(GameRoom target,
+      {required int seconds, required int moves, required int hints}) {
+    final prev = bestTimes[target.id];
+    if (prev == null || seconds < prev) {
+      bestTimes[target.id] = seconds;
     }
-    final medal = judgeMedal(room,
-        seconds: roomElapsedSeconds, moves: roomMoves, hints: hintLevel);
-    if (medal > (bestMedals[room.id] ?? 0)) {
-      bestMedals[room.id] = medal;
+    final medal = judgeMedal(target, seconds: seconds, moves: moves, hints: hints);
+    if (medal > (bestMedals[target.id] ?? 0)) {
+      bestMedals[target.id] = medal;
     }
     if (trueEnded) {
       lifetimeDiscovered.add(kTrueEndCardId);
     }
+    return medal;
+  }
+
+  /// 部屋クリア時に呼ぶ。所要秒が既存ベストより短ければ更新し、
+  /// 今回の成績（秒・手数・ヒント数）でメダルを判定して最高位を残す。
+  /// 全部屋金が揃った瞬間に真エンディングの隠しカードを図鑑へ加える。
+  void _recordRoomBest() {
+    recordRoomBest(room,
+        seconds: roomElapsedSeconds, moves: roomMoves, hints: hintLevel);
     roomElapsedSeconds = 0;
     roomMoves = 0;
+  }
+
+  /// Apply a challenge clear to the main-run records. Only the cross-run
+  /// record keys (bestTimes / bestMedals / codex) are persisted; the main
+  /// progression keys are never written from here.
+  Future<void> applyChallengeResult(GameRoom target,
+      {required int seconds, required int moves, required int hints}) async {
+    // Records live on the main run only: a challenge state receives its own
+    // result through onChallengeCleared and must never record it itself.
+    assert(!isChallenge,
+        'applyChallengeResult must be called on the main-run state');
+    recordRoomBest(target, seconds: seconds, moves: moves, hints: hints);
+    await _saveRecords();
+    notifyListeners();
   }
 
   // ---- 永続化 ----
@@ -274,6 +328,8 @@ class GameState extends ChangeNotifier {
   }
 
   Future<void> _save() async {
+    // Challenge sessions must never write to the main save keys.
+    if (isChallenge) return;
     final p = await SharedPreferences.getInstance();
     await p.setInt('roomIndex', roomIndex);
     await p.setStringList('discovered', discovered.toList());
@@ -289,6 +345,20 @@ class GameState extends ChangeNotifier {
     await p.setStringList('bestMedals',
         [for (final e in bestMedals.entries) '${e.key}:${e.value}']);
     await p.setBool('finished', finished);
+    await p.setStringList('lifetimeDiscovered', lifetimeDiscovered.toList());
+  }
+
+  /// Persist only the cross-run record keys. Used when applying a
+  /// challenge result so the main progression save stays untouched.
+  Future<void> _saveRecords() async {
+    // Same invariant as _save(): a challenge session writes no key at all.
+    // Guarded here too so the rule holds without relying on call sites.
+    if (isChallenge) return;
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('bestTimes',
+        [for (final e in bestTimes.entries) '${e.key}:${e.value}']);
+    await p.setStringList('bestMedals',
+        [for (final e in bestMedals.entries) '${e.key}:${e.value}']);
     await p.setStringList('lifetimeDiscovered', lifetimeDiscovered.toList());
   }
 

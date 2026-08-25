@@ -146,7 +146,7 @@ class _VictoryScreenState extends State<VictoryScreen> {
                   ),
                   if (game.trueEnded) ...[
                     const SizedBox(height: 24),
-                    const _TrueEnding(),
+                    const TrueEndingPanel(),
                   ],
                   const SizedBox(height: 32),
                   SizedBox(
@@ -250,9 +250,35 @@ class _MedalPanel extends StatelessWidget {
   }
 }
 
+/// 真エンディングだけを読み返す画面。全部屋金を揃えたあとなら、本編の
+/// 進行状況（クリア済みかどうか）に関わらずタイトルから開ける。
+class TrueEndingScreen extends StatelessWidget {
+  const TrueEndingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('真エンディング', style: TextStyle(fontSize: 16)),
+      ),
+      body: Container(
+        decoration: LockdTheme.roomGradient,
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              child: const TrueEndingPanel(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 真エンディング：追加エピローグと隠しカード（黄金の懐中時計）の開放。
-class _TrueEnding extends StatelessWidget {
-  const _TrueEnding();
+class TrueEndingPanel extends StatelessWidget {
+  const TrueEndingPanel({super.key});
 
   @override
   Widget build(BuildContext context) {

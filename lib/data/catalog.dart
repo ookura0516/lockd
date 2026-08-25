@@ -185,6 +185,20 @@ const List<Recipe> kRecipes = [
       flavor: '蔓と布を編み込むと、思いがけず可憐な輪になった。'),
 ];
 
+/// Prerequisite cards for re-challenging a single room: cards found or
+/// crafted in EARLIER rooms that the room cannot be solved without.
+/// Granted automatically when a challenge session starts.
+/// Derivation: cistern needs magnetline (waterbed lock) and oilcan
+/// (cisternkey = rustykey + oilcan); glasshouse needs lockpick (display
+/// case lock). cell / study / tower are self-contained.
+const Map<String, List<String>> kChallengePrereqCards = {
+  'cell': [],
+  'study': [],
+  'tower': [],
+  'cistern': ['magnetline', 'oilcan'],
+  'glasshouse': ['lockpick'],
+};
+
 /// 全部屋。順番に攻略していく。
 const List<GameRoom> kRooms = [
   // ===== Room 1 =====
@@ -195,6 +209,9 @@ const List<GameRoom> kRooms = [
     intro:
         '目を覚ますと、冷たい石壁の独房だった。ここに来た記憶はない。\n'
         '──とにかく、出口を探そう。あたりを調べ、使えそうな物を組み合わせるんだ。',
+    challengeIntro:
+        '錆びた扉が、背後でもう一度閉まった。石壁も床の割れ目も、記憶のままだ。\n'
+        '──今度は迷わず、最短で鉄の扉まで。',
     parMoves: 11, // 4調査 + 4合成 + 戸棚 + 通気口 + 扉
     goldTimeSeconds: 420,
     hints: [
@@ -239,6 +256,9 @@ const List<GameRoom> kRooms = [
     intro:
         '扉の先は、埃をかぶった書斎だった。本棚、古い机、そして壁には固く閉ざされた金庫。\n'
         '金庫の中に、次へ進む鍵があるはずだ。',
+    challengeIntro:
+        '燭台の火が、また書斎を照らしている。金庫の錠は元通りに閉じていた。\n'
+        '──番号を覚えていても、道具は拾い直すしかない。',
     parMoves: 10, // 4調査 + 2合成 + 排水溝 + 金庫 + ダイヤル + 扉
     goldTimeSeconds: 360,
     hints: [
@@ -288,6 +308,9 @@ const List<GameRoom> kRooms = [
     intro:
         '螺旋階段を上りきると、巨大な歯車が眠る時計塔の最上階に出た。\n'
         '高い窓の外は夜の街。ここから地上へ降りれば──脱出だ。',
+    challengeIntro:
+        '歯車はまた眠りに戻っていた。夜の街も、あのときと同じ位置にある。\n'
+        '──もう一度、この塔を降りる。',
     parMoves: 10, // 5調査 + 2合成 + 大時計 + 差込口 + 高窓
     goldTimeSeconds: 360,
     hints: [
@@ -337,6 +360,9 @@ const List<GameRoom> kRooms = [
     intro:
         'ロープを伝って降りた先は、地上ではなかった。膝まで水に浸かった石造りの貯水路。\n'
         '水位を下げないと、この先へは進めそうにない。',
+    challengeIntro:
+        '貯水路はまた膝まで水に沈んでいる。手元にあるのは、前の部屋で使った道具だけ。\n'
+        '──水位を下げるところから、やり直しだ。',
     parMoves: 8, // 2調査 + 2合成 + 水底 + 排水弁 + 泥底 + 扉
     goldTimeSeconds: 300,
     hints: [
@@ -381,6 +407,9 @@ const List<GameRoom> kRooms = [
     intro:
         '水門の先の階段を上りきると、月明かりのガラス屋根の下に出た。屋上の温室だ。\n'
         '天窓の向こうに夜空が見える。あれを開ければ、今度こそ外だ。',
+    challengeIntro:
+        '月明かりがガラス屋根を白く濡らしている。天窓は、また固く閉じていた。\n'
+        '──最後の錠を、もう一度。',
     parMoves: 9, // 3調査 + 2合成 + 樽 + 陳列箱 + 格子 + 天窓
     goldTimeSeconds: 300,
     hints: [

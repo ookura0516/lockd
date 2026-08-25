@@ -76,6 +76,12 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _showRoomIntro(GameRoom room) async {
+    // A challenge starts from the title, not from the previous room, so the
+    // main-run intro (which narrates walking in through the last door)
+    // would not fit. Fall back to it when a room has no challenge text.
+    final intro = _game.isChallenge && room.challengeIntro.isNotEmpty
+        ? room.challengeIntro
+        : room.intro;
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -89,7 +95,7 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
                     color: LockdTheme.textDim, fontSize: 11, letterSpacing: 2)),
           ],
         ),
-        content: Text(room.intro, style: const TextStyle(height: 1.5)),
+        content: Text(intro, style: const TextStyle(height: 1.5)),
         actions: [
           FilledButton(
               onPressed: () => Navigator.pop(ctx),
@@ -173,11 +179,18 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
         }
         break;
       case ActionOutcome.escaped:
-        await _showTransition(r.message);
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const VictoryScreen()),
-          );
+        if (_game.isChallenge) {
+          // Single-room challenge cleared: show the result and return
+          // to the title. The main run is never touched.
+          await _showChallengeResult(r.message);
+          if (mounted) Navigator.of(context).pop();
+        } else {
+          await _showTransition(r.message);
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const VictoryScreen()),
+            );
+          }
         }
         break;
       case ActionOutcome.nothing:
@@ -247,6 +260,75 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
         ],
       ),
     );
+  }
+
+  static String _formatTime(int seconds) {
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  /// Result dialog for a cleared challenge: time, moves, and the medal
+  /// this run earned. The best records were already applied via the
+  /// challenge state's onChallengeCleared callback.
+  Future<void> _showChallengeResult(String message) async {
+    final room = _game.room;
+    final seconds = _game.roomElapsedSeconds;
+    final moves = _game.roomMoves;
+    final medal = GameState.judgeMedal(room,
+        seconds: seconds, moves: moves, hints: _game.hintLevel);
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black87,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: LockdTheme.surface,
+        title: Text('${room.name} 再攻略！',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                color: LockdTheme.goldBright, fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(height: 1.5)),
+            const SizedBox(height: 14),
+            Text(GameState.medalEmoji(medal),
+                style: const TextStyle(fontSize: 44)),
+            const SizedBox(height: 10),
+            Text('タイム ${_formatTime(seconds)}　手数 $moves',
+                style: const TextStyle(color: LockdTheme.textDim)),
+          ],
+        ),
+        actions: [
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('タイトルへ戻る')),
+        ],
+      ),
+    );
+  }
+
+  /// 再挑戦を途中でやめるときの確認。本編にはこの確認を出さない
+  /// （本編の進行はいつでも保存されていて、失うものがないため）。
+  Future<bool> _confirmLeaveChallenge() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('再挑戦をやめますか？'),
+        content: const Text('この回の進行は記録されません。'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('つづける')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('やめる')),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   Future<void> _showHint() async {
@@ -326,56 +408,88 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final game = context.watch<GameState>();
     final room = game.room;
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          children: [
-            Text(room.name, style: const TextStyle(fontSize: 16)),
-            Text('${room.subtitle}  ·  Act ${game.roomIndex + 1}/${kRooms.length}',
-                style: const TextStyle(
-                    fontSize: 10, color: LockdTheme.textDim, letterSpacing: 1)),
+    // Leaving a challenge mid-run throws that run away, so confirm first.
+    // The main run keeps no such state: it stays exactly as it is saved.
+    final guardExit = game.isChallenge && game.roomMoves > 0 && !game.finished;
+    return PopScope(
+      canPop: !guardExit,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        // Grab the navigator before awaiting: the confirmation is the only
+        // async gap, and popping is what the user just asked for.
+        final navigator = Navigator.of(context);
+        if (await _confirmLeaveChallenge() && mounted) {
+          navigator.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Column(
+            children: [
+              Text(game.isChallenge ? '再挑戦中: ${room.name}' : room.name,
+                  style: const TextStyle(fontSize: 16)),
+              Text(
+                  game.isChallenge
+                      ? '${room.subtitle}  ·  RE-CHALLENGE'
+                      : '${room.subtitle}  ·  Act ${game.roomIndex + 1}/${kRooms.length}',
+                  style: const TextStyle(
+                      fontSize: 10,
+                      color: LockdTheme.textDim,
+                      letterSpacing: 1)),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Text('💡', style: TextStyle(fontSize: 20)),
+              tooltip: 'ヒント',
+              onPressed: _showHint,
+            ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Text('💡', style: TextStyle(fontSize: 20)),
-            tooltip: 'ヒント',
-            onPressed: _showHint,
-          ),
-        ],
-      ),
-      body: Container(
-        decoration: LockdTheme.roomGradient,
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    return Stack(
-                      children: [
-                        for (final h in game.visibleHotspots)
-                          Positioned(
-                            left: h.dx * c.maxWidth - 38,
-                            top: h.dy * c.maxHeight - 38,
-                            child: _HotspotView(
-                              hotspot: h,
-                              resolved: game.isResolved(h.id),
-                              onTap: () => _onTapHotspot(h),
+        body: Container(
+          decoration: LockdTheme.roomGradient,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      return Stack(
+                        children: [
+                          for (final h in game.visibleHotspots)
+                            Positioned(
+                              left: h.dx * c.maxWidth - 38,
+                              top: h.dy * c.maxHeight - 38,
+                              child: _HotspotView(
+                                hotspot: h,
+                                resolved: game.isResolved(h.id),
+                                onTap: () => _onTapHotspot(h),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                _DeckBar(
+                  count: game.deck.length,
+                  onOpen: () {
+                    // Re-provide the same state on the pushed route:
+                    // routes escape this subtree, so a challenge session
+                    // would otherwise fall back to the main-run provider.
+                    final g = context.read<GameState>();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ChangeNotifierProvider<GameState>.value(
+                          value: g,
+                          child: const CombineScreen(),
+                        ),
+                      ),
                     );
                   },
                 ),
-              ),
-              _DeckBar(
-                count: game.deck.length,
-                onOpen: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CombineScreen()),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
