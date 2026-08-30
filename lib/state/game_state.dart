@@ -54,6 +54,10 @@ class GameState extends ChangeNotifier {
   final Map<String, int> bestMedals = {};
   /// これまでに一度でも入手・合成したカード（図鑑用。リセット後も残す）。
   final Set<String> lifetimeDiscovered = {};
+
+  /// これまでに一度でも成立させた合成の [recipeKey]（合成ラボの進捗。
+  /// 挑戦をまたぐ記録なのでリセットでは消さない）。
+  final Set<String> discoveredRecipes = {};
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -98,6 +102,75 @@ class GameState extends ChangeNotifier {
   /// 全部屋で金メダル＝真エンディング（隠しカード＋追加エピローグ）開放。
   bool get trueEnded =>
       kRooms.every((r) => (bestMedals[r.id] ?? 0) >= medalGold);
+
+  // ---- 合成ラボ ----
+
+  /// 合成ラボの開放条件＝全部屋に一度でもメダルが付いている（＝一周した）。
+  /// [finished] ではなく [bestMedals] を見るのは、はじめからやり直しても
+  /// 記録は消えない＝一度脱出した人からラボを取り上げないため。
+  bool get labUnlocked =>
+      kRooms.isNotEmpty && kRooms.every((r) => (bestMedals[r.id] ?? 0) > 0);
+
+  /// 現在のカタログに実在する発見済みレシピの数。
+  ///
+  /// [discoveredRecipes] は端末に残り続けるので、カタログからレシピを
+  /// 削った版では古いキーが残る。そのまま数えると「19/18」のような
+  /// 表示になるため、必ず現在のレシピと突き合わせて数える。
+  int get labFoundCount => kRecipes
+      .where((r) => discoveredRecipes.contains(recipeKey(r.inputA, r.inputB)))
+      .length;
+
+  /// ラボの卓上に出ているカード＝素材ぜんぶ ＋ ラボで判明した合成物。
+  List<GameCard> get labDeck {
+    final ids = <String>{for (final c in labMaterials()) c.id};
+    for (final r in kRecipes) {
+      if (discoveredRecipes.contains(recipeKey(r.inputA, r.inputB))) {
+        ids.add(r.output);
+      }
+    }
+    final list = ids.map(cardById).toList();
+    list.sort((a, b) => kCards.indexWhere((c) => c.id == a.id)
+        .compareTo(kCards.indexWhere((c) => c.id == b.id)));
+    return list;
+  }
+
+  /// 本編で作ったことのある合成をラボの発見済みへ引き継ぐ。
+  /// ラボを開くたびに呼んで安全（べき等）。
+  Future<void> seedLabRecipes() async {
+    var added = false;
+    for (final r in kRecipes) {
+      if (!lifetimeDiscovered.contains(r.output)) continue;
+      if (discoveredRecipes.add(recipeKey(r.inputA, r.inputB))) added = true;
+    }
+    if (!added) return;
+    await _saveRecords();
+    notifyListeners();
+  }
+
+  /// ラボでの合成。本編の進行（[discovered] / [moves]）には一切触れず、
+  /// 図鑑とレシピ発見だけを記録する。
+  ActionResult labCombine(String a, String b) {
+    if (a == b) {
+      return const ActionResult(ActionOutcome.nothing, '同じカードは組み合わせられない。');
+    }
+    final r = findRecipe(a, b);
+    if (r == null) {
+      return const ActionResult(
+          ActionOutcome.nothing, 'この2つはうまく噛み合わない…別の組み合わせを試そう。');
+    }
+    final out = cardById(r.output);
+    final isNew = discoveredRecipes.add(recipeKey(r.inputA, r.inputB));
+    lifetimeDiscovered.add(r.output);
+    _saveRecords();
+    notifyListeners();
+    if (!isNew) {
+      return ActionResult(
+          ActionOutcome.alreadyHave, '発見済みのレシピ：${out.name}', card: out);
+    }
+    final msg =
+        r.flavor.isEmpty ? '${out.name}を作った！' : '${r.flavor}\n──「${out.name}」';
+    return ActionResult(ActionOutcome.gained, msg, card: out);
+  }
 
   List<GameCard> get deck {
     final list = discovered.map(cardById).toList();
@@ -323,6 +396,9 @@ class GameState extends ChangeNotifier {
       ..addAll(p.getStringList('lifetimeDiscovered') ?? const [])
       // 既存セーブからの引き継ぎ：現在の所持カードは発見済みとして数える。
       ..addAll(discovered);
+    discoveredRecipes
+      ..clear()
+      ..addAll(p.getStringList('discoveredRecipes') ?? const []);
     _loaded = true;
     notifyListeners();
   }
@@ -346,6 +422,7 @@ class GameState extends ChangeNotifier {
         [for (final e in bestMedals.entries) '${e.key}:${e.value}']);
     await p.setBool('finished', finished);
     await p.setStringList('lifetimeDiscovered', lifetimeDiscovered.toList());
+    await p.setStringList('discoveredRecipes', discoveredRecipes.toList());
   }
 
   /// Persist only the cross-run record keys. Used when applying a
@@ -360,6 +437,7 @@ class GameState extends ChangeNotifier {
     await p.setStringList('bestMedals',
         [for (final e in bestMedals.entries) '${e.key}:${e.value}']);
     await p.setStringList('lifetimeDiscovered', lifetimeDiscovered.toList());
+    await p.setStringList('discoveredRecipes', discoveredRecipes.toList());
   }
 
   Future<void> reset() async {
@@ -371,7 +449,8 @@ class GameState extends ChangeNotifier {
     roomMoves = 0;
     hintLevel = 0;
     elapsedSeconds = 0;
-    // bestTimes / bestMedals / lifetimeDiscovered は挑戦をまたぐ記録なので消さない
+    // bestTimes / bestMedals / lifetimeDiscovered / discoveredRecipes は
+    // 挑戦をまたぐ記録なので消さない
     roomElapsedSeconds = 0;
     finished = false;
     await _save();

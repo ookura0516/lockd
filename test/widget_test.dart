@@ -222,4 +222,106 @@ void main() {
       }
     });
   });
+
+  group('合成ラボ', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('素材だけから全レシピに到達できる', () {
+      // ラボは素材（crafted でないカード）しか卓に出さないので、
+      // そこから閉包を取って全レシピの入力が揃うことを確かめる。
+      // ここが崩れると、卓上で永遠に作れないレシピが生まれる。
+      final have = {for (final c in labMaterials()) c.id};
+      var grew = true;
+      while (grew) {
+        grew = false;
+        for (final r in kRecipes) {
+          if (have.contains(r.output)) continue;
+          if (have.contains(r.inputA) && have.contains(r.inputB)) {
+            have.add(r.output);
+            grew = true;
+          }
+        }
+      }
+      for (final r in kRecipes) {
+        expect(have.contains(r.inputA), isTrue, reason: '${r.inputA} に到達不能');
+        expect(have.contains(r.inputB), isTrue, reason: '${r.inputB} に到達不能');
+      }
+    });
+
+    test('カタログから消えたレシピは進捗に数えない', () async {
+      final g = GameState();
+      await g.load();
+      // 端末に残った古いキー（実在しないレシピ）を1つ混ぜる。
+      g.discoveredRecipes.add(recipeKey('nosuch', 'card'));
+      expect(g.labFoundCount, 0);
+      g.labCombine('wire', 'stick');
+      expect(g.labFoundCount, 1);
+      expect(g.labFoundCount, lessThanOrEqualTo(kRecipes.length));
+    });
+
+    test('recipeKey は順不同', () {
+      expect(recipeKey('wire', 'stick'), recipeKey('stick', 'wire'));
+    });
+
+    test('ラボは開放前は閉じている', () async {
+      final g = GameState();
+      await g.load();
+      expect(g.labUnlocked, isFalse);
+      for (final r in kRooms) {
+        g.bestMedals[r.id] = GameState.medalBronze;
+      }
+      expect(g.labUnlocked, isTrue);
+    });
+
+    test('labCombine は本編の進行を書き換えない', () async {
+      final g = GameState();
+      await g.load();
+      final beforeDeck = g.discovered.toSet();
+      final beforeMoves = g.moves;
+      final beforeRoom = g.roomIndex;
+
+      final r = g.labCombine('wire', 'stick'); // lockpick
+      expect(r.outcome, ActionOutcome.gained);
+      expect(g.discoveredRecipes.contains(recipeKey('wire', 'stick')), isTrue);
+      expect(g.lifetimeDiscovered.contains('lockpick'), isTrue);
+
+      // 進行側は完全に据え置き。
+      expect(g.discovered, beforeDeck);
+      expect(g.moves, beforeMoves);
+      expect(g.roomIndex, beforeRoom);
+
+      // 2回目は「発見済み」で、新規扱いにはならない。
+      expect(g.labCombine('stick', 'wire').outcome, ActionOutcome.alreadyHave);
+    });
+
+    test('labDeck は発見したぶんだけ増える', () async {
+      final g = GameState();
+      await g.load();
+      final base = g.labDeck.length;
+      expect(g.labDeck.any((c) => c.id == 'lockpick'), isFalse);
+      g.labCombine('wire', 'stick');
+      expect(g.labDeck.length, base + 1);
+      expect(g.labDeck.any((c) => c.id == 'lockpick'), isTrue);
+    });
+
+    test('seedLabRecipes は本編で作った合成を引き継ぐ', () async {
+      final g = GameState();
+      await g.load();
+      g.lifetimeDiscovered.add('lockpick');
+      await g.seedLabRecipes();
+      expect(g.discoveredRecipes.contains(recipeKey('wire', 'stick')), isTrue);
+    });
+
+    test('発見済みレシピは保存されて読み直せる', () async {
+      final g = GameState();
+      await g.load();
+      g.labCombine('wire', 'magnet'); // compass（隠しレシピ）
+      await Future<void>.delayed(Duration.zero);
+
+      final g2 = GameState();
+      await g2.load();
+      expect(g2.discoveredRecipes.contains(recipeKey('wire', 'magnet')), isTrue);
+      expect(g2.lifetimeDiscovered.contains('compass'), isTrue);
+    });
+  });
 }

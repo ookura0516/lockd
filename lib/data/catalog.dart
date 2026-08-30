@@ -462,3 +462,14 @@ Recipe? findRecipe(String a, String b) {
   }
   return null;
 }
+
+/// 合成ラボで最初から卓上に並ぶ素材。合成でしか手に入らないカードと、
+/// 真エンディングの記念カードは除く（＝部屋で拾える物だけ）。
+List<GameCard> labMaterials() => [
+      for (final c in kCards)
+        if (!c.crafted && c.id != kTrueEndCardId) c,
+    ];
+
+/// レシピを順不同で一意に指す保存キー。
+String recipeKey(String a, String b) =>
+    a.compareTo(b) <= 0 ? '$a+$b' : '$b+$a';

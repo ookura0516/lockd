@@ -5,6 +5,7 @@ import '../data/catalog.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
 import 'codex_screen.dart';
+import 'lab_screen.dart';
 import 'room_screen.dart';
 import 'victory_screen.dart';
 
@@ -116,6 +117,18 @@ class TitleScreen extends StatelessWidget {
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
                               builder: (_) => const CodexScreen()),
+                        ),
+                      ),
+                    ],
+                    // 一周した人だけの卓。図鑑の隠しカードを埋めにいく場所。
+                    if (game.labUnlocked) ...[
+                      const SizedBox(height: 14),
+                      _BigButton(
+                        label:
+                            '🧪 合成ラボ  ${game.labFoundCount}/${kRecipes.length}',
+                        outlined: true,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const LabScreen()),
                         ),
                       ),
                     ],

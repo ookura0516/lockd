@@ -169,6 +169,9 @@ void main() {
         'lifetimeDiscovered': [
           'wire', 'stick', 'lockpick', 'magnetline', 'oilcan', 'pipe',
         ],
+        // Record key like the two above: written by _saveRecords(), so a
+        // seeded save has to carry it or the key-set comparison drifts.
+        'discoveredRecipes': <String>[],
       });
     }
 
